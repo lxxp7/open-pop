@@ -1,14 +1,13 @@
 //! Atomic JSON config load/save. No schema is fixed here: each tool describes its own with `serde`
 //! and stays tolerant (unknown keys ignored, missing key => default).
 //!
-//! Writes go to `<file>.<pid>.<n>.tmp`, `fsync`, then `rename`: a concurrent reader sees the old or
+//! Writes go through `crate::fs::write_atomic`: a concurrent reader sees the old or
 //! the new file, never a truncated one.
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use std::io::{self, Write};
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::io;
+use std::path::Path;
 
 /// Reads and deserializes `path`; returns `T::default()` on **any** error.
 ///
@@ -50,20 +49,6 @@ pub fn set_idle_quit_minutes(cfg: &mut serde_json::Map<String, serde_json::Value
     );
 }
 
-fn tmp_path(path: &Path) -> io::Result<PathBuf> {
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let name = path.file_name().ok_or_else(|| {
-        io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "config path without a file name",
-        )
-    })?;
-    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-    let mut tmp = name.to_os_string();
-    tmp.push(format!(".{}.{}.tmp", std::process::id(), n));
-    Ok(path.with_file_name(tmp))
-}
-
 /// Serializes `value` as indented JSON (2 spaces, non-ASCII kept, no trailing newline) and writes it
 /// **atomically** to `path`.
 ///
@@ -77,24 +62,7 @@ pub fn save_atomic<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
     let json = serde_json::to_vec_pretty(value)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
 
-    let tmp = tmp_path(path)?;
-    // Scoped block: the file is closed (hence flushed) before the rename.
-    let write_result = (|| {
-        let mut f = std::fs::File::create(&tmp)?;
-        f.write_all(&json)?;
-        f.sync_all()
-    })();
-    if let Err(e) = write_result {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(e);
-    }
-    match std::fs::rename(&tmp, path) {
-        Ok(()) => Ok(()),
-        Err(e) => {
-            let _ = std::fs::remove_file(&tmp);
-            Err(e)
-        }
-    }
+    crate::fs::write_atomic(path, &json)
 }
 
 #[cfg(test)]
