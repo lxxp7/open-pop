@@ -367,27 +367,34 @@ const POP_TOOLS: &[(&str, &str, &str, &[&str])] = &[
 ];
 
 pub fn build(env: &dyn Env) -> Vec<Node> {
-    let mut root: Vec<Node> = Vec::new();
+    let user_dirs = env.user_dirs();
+    let mut root: Vec<Node> = vec![apps_node()];
+    root.extend(quick_node(env, &user_dirs));
+    root.extend(capture_node(env, &user_dirs));
+    root.extend(install_node(env));
+    root.push(uninstall_node());
+    root.extend(updates_node(env));
+    root.extend(settings_node(env));
+    root.extend(toggles_node(env));
+    root.extend(sound_node(env));
+    root.extend(system_node(env));
+    assign_icons(&mut root);
+    sort_root(&mut root);
+    root
+}
 
-    root.push(
-        Node::action(
-            "apps",
-            "Applications",
-            "grid launcher organizer apps",
-            Action::OpenGrid,
-        )
-        .with("", "Your whole application grid"),
-    );
+fn apps_node() -> Node {
+    Node::action(
+        "apps",
+        "Applications",
+        "grid launcher organizer apps",
+        Action::OpenGrid,
+    )
+    .with("", "Your whole application grid")
+}
 
+fn quick_node(env: &dyn Env, user_dirs: &[(String, PathBuf)]) -> Option<Node> {
     let mut quick = Vec::new();
-    let open_path = |p: &Path| -> Cmd {
-        let bin = if env.has_bin("cosmic-files") {
-            "cosmic-files"
-        } else {
-            "xdg-open"
-        };
-        cmd(&[bin, &p.display().to_string()])
-    };
     if env.has_bin("cosmic-files") {
         quick.push(
             Node::action(
@@ -435,50 +442,7 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
             .with("", "Application store"),
         );
     }
-    let mut folders = Vec::new();
-    if let Some(home) = env.home_dir() {
-        folders.push(
-            Node::action(
-                "dir-home",
-                "Home folder",
-                "home house",
-                Action::Spawn(open_path(&home)),
-            )
-            .with("", ""),
-        );
-    }
-    const DIRS: &[(&str, &str, &str, &str, &str)] = &[
-        ("DOCUMENTS", "dir-documents", "Documents", "textes", ""),
-        ("DOWNLOAD", "dir-download", "Downloads", "downloads", ""),
-        (
-            "PICTURES",
-            "dir-pictures",
-            "Pictures",
-            "photos screenshots",
-            "",
-        ),
-        ("MUSIC", "dir-music", "Music", "audio", ""),
-        ("VIDEOS", "dir-videos", "Videos", "films", ""),
-        ("DESKTOP", "dir-desktop", "Desktop", "desktop", ""),
-    ];
-    let user_dirs = env.user_dirs();
-    for (key, id, label, kw, icon) in DIRS {
-        if let Some((_, path)) = user_dirs.iter().find(|(k, _)| k == key) {
-            folders
-                .push(Node::action(id, label, kw, Action::Spawn(open_path(path))).with(icon, ""));
-        }
-    }
-    if !folders.is_empty() && (env.has_bin("cosmic-files") || env.has_bin("xdg-open")) {
-        quick.push(
-            Node::submenu(
-                "q-folders",
-                "Folders",
-                "directories documents downloads",
-                folders,
-            )
-            .with("", "Documents, Downloads…"),
-        );
-    }
+    quick.extend(folders_node(env, user_dirs));
     let frequent: Vec<Node> = env
         .frequent_apps(5)
         .into_iter()
@@ -515,68 +479,131 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
                 .with("", "Maintenance, sync, widgets…"),
         );
     }
-    if !quick.is_empty() {
-        root.push(
-            Node::submenu(
-                "quick",
-                "Quick access",
-                "open files terminal folders",
-                quick,
+    if quick.is_empty() {
+        return None;
+    }
+    Some(
+        Node::submenu(
+            "quick",
+            "Quick access",
+            "open files terminal folders",
+            quick,
+        )
+        .with("", "Files, terminal, folders…"),
+    )
+}
+
+fn open_path(env: &dyn Env, p: &Path) -> Cmd {
+    let bin = if env.has_bin("cosmic-files") {
+        "cosmic-files"
+    } else {
+        "xdg-open"
+    };
+    cmd(&[bin, &p.display().to_string()])
+}
+
+fn folders_node(env: &dyn Env, user_dirs: &[(String, PathBuf)]) -> Option<Node> {
+    let mut folders = Vec::new();
+    if let Some(home) = env.home_dir() {
+        folders.push(
+            Node::action(
+                "dir-home",
+                "Home folder",
+                "home house",
+                Action::Spawn(open_path(env, &home)),
             )
-            .with("", "Files, terminal, folders…"),
+            .with("", ""),
         );
     }
-
-    if env.has_bin("cosmic-screenshot") && env.has_bin("sh") {
-        let pictures = user_dirs
-            .iter()
-            .find(|(k, _)| k == "PICTURES")
-            .map(|(_, p)| p.clone())
-            .or_else(|| env.home_dir());
-        let mut capture = vec![Node::action(
-            "cap-pick",
-            "Pick an area or a window",
-            "capture screenshot interactive selection region",
-            Action::Spawn(delayed("0.4", &cmd(&["cosmic-screenshot"]))),
-        )
-        .with("", "With the COSMIC tool")];
-        if let Some(dir) = pictures {
-            let screen = |secs: &str| {
-                delayed(
-                    secs,
-                    &cmd(&[
-                        "cosmic-screenshot",
-                        "--interactive=false",
-                        "--save-dir",
-                        &dir.display().to_string(),
-                    ]),
-                )
-            };
-            capture.push(
-                Node::action(
-                    "cap-screen",
-                    "Full screen",
-                    "capture screenshot full screen",
-                    Action::Spawn(screen("0.4")),
-                )
-                .with("", "Saved in Pictures"),
-            );
-            capture.push(
-                Node::action(
-                    "cap-screen-5",
-                    "Full screen in 5 seconds",
-                    "capture screenshot timer delay",
-                    Action::Spawn(screen("5")),
-                )
-                .with("", "Time to open a menu"),
+    const DIRS: &[(&str, &str, &str, &str, &str)] = &[
+        ("DOCUMENTS", "dir-documents", "Documents", "textes", ""),
+        ("DOWNLOAD", "dir-download", "Downloads", "downloads", ""),
+        (
+            "PICTURES",
+            "dir-pictures",
+            "Pictures",
+            "photos screenshots",
+            "",
+        ),
+        ("MUSIC", "dir-music", "Music", "audio", ""),
+        ("VIDEOS", "dir-videos", "Videos", "films", ""),
+        ("DESKTOP", "dir-desktop", "Desktop", "desktop", ""),
+    ];
+    for (key, id, label, kw, icon) in DIRS {
+        if let Some((_, path)) = user_dirs.iter().find(|(k, _)| k == key) {
+            folders.push(
+                Node::action(id, label, kw, Action::Spawn(open_path(env, path))).with(icon, ""),
             );
         }
-        root.push(
-            Node::submenu("capture", "Capture", "screenshot screen image", capture)
-                .with("", "Area, window or full screen"),
+    }
+    if folders.is_empty() || !(env.has_bin("cosmic-files") || env.has_bin("xdg-open")) {
+        return None;
+    }
+    Some(
+        Node::submenu(
+            "q-folders",
+            "Folders",
+            "directories documents downloads",
+            folders,
+        )
+        .with("", "Documents, Downloads…"),
+    )
+}
+
+fn capture_node(env: &dyn Env, user_dirs: &[(String, PathBuf)]) -> Option<Node> {
+    if !(env.has_bin("cosmic-screenshot") && env.has_bin("sh")) {
+        return None;
+    }
+    let pictures = user_dirs
+        .iter()
+        .find(|(k, _)| k == "PICTURES")
+        .map(|(_, p)| p.clone())
+        .or_else(|| env.home_dir());
+    let mut capture = vec![Node::action(
+        "cap-pick",
+        "Pick an area or a window",
+        "capture screenshot interactive selection region",
+        Action::Spawn(delayed("0.4", &cmd(&["cosmic-screenshot"]))),
+    )
+    .with("", "With the COSMIC tool")];
+    if let Some(dir) = pictures {
+        let screen = |secs: &str| {
+            delayed(
+                secs,
+                &cmd(&[
+                    "cosmic-screenshot",
+                    "--interactive=false",
+                    "--save-dir",
+                    &dir.display().to_string(),
+                ]),
+            )
+        };
+        capture.push(
+            Node::action(
+                "cap-screen",
+                "Full screen",
+                "capture screenshot full screen",
+                Action::Spawn(screen("0.4")),
+            )
+            .with("", "Saved in Pictures"),
+        );
+        capture.push(
+            Node::action(
+                "cap-screen-5",
+                "Full screen in 5 seconds",
+                "capture screenshot timer delay",
+                Action::Spawn(screen("5")),
+            )
+            .with("", "Time to open a menu"),
         );
     }
+    Some(
+        Node::submenu("capture", "Capture", "screenshot screen image", capture)
+            .with("", "Area, window or full screen"),
+    )
+}
 
+fn install_node(env: &dyn Env) -> Option<Node> {
     let mut install = Vec::new();
     if env.has_bin("apt-cache") && env.has_bin("pkexec") {
         install.push(Node::action(
@@ -602,23 +629,26 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
             Action::PickPackageFile,
         ));
     }
-    if !install.is_empty() {
-        root.push(
-            Node::submenu("install", "Install", "ajouter logiciel paquet", install)
-                .with("", "APT, Flatpak, package file"),
-        );
+    if install.is_empty() {
+        return None;
     }
+    Some(
+        Node::submenu("install", "Install", "ajouter logiciel paquet", install)
+            .with("", "APT, Flatpak, package file"),
+    )
+}
 
-    root.push(
-        Node::action(
-            "uninstall",
-            "Uninstall",
-            "delete remove application uninstall",
-            Action::UninstallList,
-        )
-        .with("", "Remove an application"),
-    );
+fn uninstall_node() -> Node {
+    Node::action(
+        "uninstall",
+        "Uninstall",
+        "delete remove application uninstall",
+        Action::UninstallList,
+    )
+    .with("", "Remove an application")
+}
 
+fn updates_node(env: &dyn Env) -> Option<Node> {
     let mut updates = Vec::new();
     let has_apt = env.has_bin("apt-get") && env.has_bin("pkexec");
     let has_flatpak = env.has_bin("flatpak");
@@ -673,29 +703,35 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
             Action::LaunchDesktop(id),
         ));
     }
-    if !updates.is_empty() {
-        root.push(
-            Node::submenu("updates", "Updates", "update upgrade maj", updates)
-                .with("", "System, Flatpak, firmware"),
-        );
+    if updates.is_empty() {
+        return None;
     }
+    Some(
+        Node::submenu("updates", "Updates", "update upgrade maj", updates)
+            .with("", "System, Flatpak, firmware"),
+    )
+}
 
-    if env.has_bin("cosmic-settings") {
-        let mut settings = vec![Node::action(
-            "settings-all",
-            "All settings",
-            "settings configuration cosmic",
-            Action::Settings(""),
-        )];
-        for (id, label, kw, page) in SETTINGS_PAGES {
-            settings.push(Node::action(id, label, kw, Action::Settings(page)));
-        }
-        root.push(
-            Node::submenu("settings", "Settings", "settings configuration", settings)
-                .with("", "Network, sound, displays, appearance…"),
-        );
+fn settings_node(env: &dyn Env) -> Option<Node> {
+    if !(env.has_bin("cosmic-settings")) {
+        return None;
     }
+    let mut settings = vec![Node::action(
+        "settings-all",
+        "All settings",
+        "settings configuration cosmic",
+        Action::Settings(""),
+    )];
+    for (id, label, kw, page) in SETTINGS_PAGES {
+        settings.push(Node::action(id, label, kw, Action::Settings(page)));
+    }
+    Some(
+        Node::submenu("settings", "Settings", "settings configuration", settings)
+            .with("", "Network, sound, displays, appearance…"),
+    )
+}
 
+fn toggles_node(env: &dyn Env) -> Option<Node> {
     let mut toggles = Vec::new();
     let has_radio_tool = env.has_bin("nmcli") || env.has_bin("rfkill");
     if env.has_wifi_hw() && has_radio_tool {
@@ -770,13 +806,16 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
             .with("", ""),
         );
     }
-    if !toggles.is_empty() {
-        root.push(
-            Node::submenu("toggles", "Toggle", "network radio theme toggle", toggles)
-                .with("", "Wi-Fi, Bluetooth, theme, power…"),
-        );
+    if toggles.is_empty() {
+        return None;
     }
+    Some(
+        Node::submenu("toggles", "Toggle", "network radio theme toggle", toggles)
+            .with("", "Wi-Fi, Bluetooth, theme, power…"),
+    )
+}
 
+fn sound_node(env: &dyn Env) -> Option<Node> {
     let mut sound = Vec::new();
     if env.has_bin("wpctl") {
         sound.push(
@@ -836,24 +875,27 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
             .with("", ""),
         );
     }
-    if !sound.is_empty() {
-        if env.has_bin("cosmic-settings") {
-            sound.push(
-                Node::action(
-                    "snd-settings",
-                    "Sound settings",
-                    "output input devices audio",
-                    Action::Settings("sound"),
-                )
-                .with("", ""),
-            );
-        }
-        root.push(
-            Node::submenu("sound", "Sound and brightness", "volume mic screen", sound)
-                .with("", "Volume, microphone, brightness"),
+    if sound.is_empty() {
+        return None;
+    }
+    if env.has_bin("cosmic-settings") {
+        sound.push(
+            Node::action(
+                "snd-settings",
+                "Sound settings",
+                "output input devices audio",
+                Action::Settings("sound"),
+            )
+            .with("", ""),
         );
     }
+    Some(
+        Node::submenu("sound", "Sound and brightness", "volume mic screen", sound)
+            .with("", "Volume, microphone, brightness"),
+    )
+}
 
+fn system_node(env: &dyn Env) -> Option<Node> {
     let mut system = Vec::new();
     if env.has_bin("loginctl") {
         system.push(
@@ -918,14 +960,17 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
             .with("", "Shuts the computer down"),
         );
     }
-    if !system.is_empty() {
-        root.push(
-            Node::submenu("system", "System", "session alimentation", system)
-                .with("", "Lock, log out, shut down"),
-        );
+    if system.is_empty() {
+        return None;
     }
+    Some(
+        Node::submenu("system", "System", "session alimentation", system)
+            .with("", "Lock, log out, shut down"),
+    )
+}
 
-    for n in &mut root {
+fn assign_icons(root: &mut [Node]) {
+    for n in root.iter_mut() {
         n.icon = match n.id.as_ref() {
             "apps" => "apps",
             "quick" => "bolt",
@@ -940,6 +985,9 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
             _ => "",
         };
     }
+}
+
+fn sort_root(root: &mut [Node]) {
     const ORDER: &[&str] = &[
         "apps",
         "quick",
@@ -953,7 +1001,6 @@ pub fn build(env: &dyn Env) -> Vec<Node> {
         "system",
     ];
     root.sort_by_key(|n| ORDER.iter().position(|o| n.id == *o).unwrap_or(ORDER.len()));
-    root
 }
 
 /// Command to leave the session: `loginctl terminate-session <id>` if the
