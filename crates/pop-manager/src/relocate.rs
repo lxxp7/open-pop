@@ -265,28 +265,6 @@ fn script_pairs(paths: &Paths, moves: &[&DirMove]) -> Vec<(String, String)> {
     v
 }
 
-/// Writes `bytes` next to `path` then renames it over it, keeping permissions;
-/// follows a symlink (config file managed by a dotfiles manager).
-fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let name = target
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let tmp = target.with_file_name(format!(".{name}.relocate-{}", std::process::id()));
-    let r = (|| {
-        fs::write(&tmp, bytes)?;
-        if let Ok(m) = fs::metadata(&target) {
-            fs::set_permissions(&tmp, m.permissions())?;
-        }
-        fs::rename(&tmp, &target)
-    })();
-    if r.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    r
-}
-
 fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
     let m = fs::symlink_metadata(from)?;
     let ft = m.file_type();
@@ -725,7 +703,8 @@ impl Relocator<'_> {
         if new == text {
             return Ok(());
         }
-        write_atomic(path, new.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
+        common::fs::write_atomic(path, new.as_bytes())
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         tx.undo.push(Undo::Wrote {
             path: path.to_path_buf(),
             original,
@@ -803,7 +782,7 @@ impl Relocator<'_> {
         while let Some(u) = tx.undo.pop() {
             match u {
                 Undo::Wrote { path, original } => {
-                    warn(disp(&path), write_atomic(&path, &original));
+                    warn(disp(&path), common::fs::write_atomic(&path, &original));
                 }
                 Undo::Retargeted { link, original } => {
                     warn(disp(&link), retarget(&link, &original));

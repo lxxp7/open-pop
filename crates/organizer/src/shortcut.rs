@@ -388,33 +388,8 @@ fn menu_backup(path: &std::path::Path) -> std::io::Result<PathBuf> {
     Ok(target)
 }
 
-/// Writes `text` to `path` atomically (neighbouring temp file +
-/// rename): a crash never leaves a truncated shortcuts file.
-///
-/// If `path` is a symlink, its **target** is replaced (the
-/// link stays a link); the original file mode is kept.
 fn write_atomic(path: &std::path::Path, text: &str) -> std::io::Result<()> {
-    // Real path: otherwise the rename would overwrite the link itself. A
-    // missing file (or broken link) has nothing to resolve: keep `path`.
-    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let perms = std::fs::metadata(&target).ok().map(|m| m.permissions());
-    let mut name = target
-        .file_name()
-        .map(|f| f.to_os_string())
-        .unwrap_or_default();
-    name.push(format!(".{}.tmp", std::process::id()));
-    let tmp = target.with_file_name(name);
-    let written = std::fs::write(&tmp, text).and_then(|()| match perms {
-        Some(p) => std::fs::set_permissions(&tmp, p),
-        None => Ok(()),
-    });
-    if let Err(e) = written {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(e);
-    }
-    std::fs::rename(&tmp, &target).inspect_err(|_| {
-        let _ = std::fs::remove_file(&tmp);
-    })
+    common::fs::write_atomic(path, text.as_bytes())
 }
 
 fn menu_add_at(path: &std::path::Path, launcher: &str) -> i32 {

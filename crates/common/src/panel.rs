@@ -97,17 +97,8 @@ impl std::fmt::Display for PanelError {
 
 impl std::error::Error for PanelError {}
 
-/// Writes `text` next to `path` then renames it over, keeping the permissions
-/// (also used by `pop-manager` to restore a configuration file).
-pub fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
-    let tmp = backup_path(path).with_extension("tmp");
-    std::fs::write(&tmp, text)?;
-    if let Ok(meta) = std::fs::metadata(path) {
-        let _ = std::fs::set_permissions(&tmp, meta.permissions());
-    }
-    std::fs::rename(&tmp, path).inspect_err(|_| {
-        let _ = std::fs::remove_file(&tmp);
-    })
+fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
+    crate::fs::write_atomic(path, text.as_bytes())
 }
 
 pub fn add(file: &Path, applet_id: &str) -> Result<Added, PanelError> {
