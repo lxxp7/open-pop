@@ -9,7 +9,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use pop_tools_ui::dialogs;
 use pop_tools_ui::scrub_child_env;
-use pop_tools_ui::widgets::{footer_button, ButtonKind, SettingsWindow};
+use pop_tools_ui::widgets::{footer_button, headed_row, ButtonKind, SettingsWindow};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::Path;
@@ -69,34 +69,6 @@ pub fn run() -> glib::ExitCode {
     )
 }
 
-fn titled_row(
-    card: &gtk::Box,
-    title: &str,
-    subtitle: Option<&str>,
-    control: &impl IsA<gtk::Widget>,
-) {
-    let r = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    r.add_css_class("setting-row");
-    let txt = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    txt.set_hexpand(true);
-    let head = gtk::Label::new(Some(title));
-    head.set_xalign(0.0);
-    head.set_wrap(true);
-    head.add_css_class("heading");
-    txt.append(&head);
-    if let Some(sub) = subtitle {
-        let s = gtk::Label::new(Some(sub));
-        s.set_xalign(0.0);
-        s.set_wrap(true);
-        s.add_css_class("dim-label");
-        txt.append(&s);
-    }
-    control.as_ref().set_valign(gtk::Align::Center);
-    r.append(&txt);
-    r.append(control);
-    card.append(&r);
-}
-
 fn dropdown_of(choices: &[(&str, &str)]) -> gtk::DropDown {
     let labels: Vec<String> = choices.iter().map(|(_, l)| l.to_string()).collect();
     let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
@@ -133,7 +105,7 @@ impl Ui {
         let card = page.section("Rotation");
         let auto_rotate = gtk::Switch::new();
         auto_rotate.set_active(cfg.auto_rotate);
-        titled_row(
+        headed_row(
             &card,
             "Auto-rotation",
             Some("Follows the accelerometer"),
@@ -156,7 +128,7 @@ impl Ui {
 
         let card = page.section("Direction fix");
         let swap = gtk::Button::with_label("Swap left/right");
-        titled_row(&card, "Screen rotating the wrong way?", None, &swap);
+        headed_row(&card, "Screen rotating the wrong way?", None, &swap);
 
         let card = page.section("On-screen keyboard");
         let osk_entry = gtk::Entry::new();
@@ -174,10 +146,10 @@ impl Ui {
         let entry_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         entry_row.append(&osk_entry);
         entry_row.append(&osk_launch);
-        titled_row(&card, "Command", None, &entry_row);
+        headed_row(&card, "Command", None, &entry_row);
         let osk_auto = gtk::Switch::new();
         osk_auto.set_active(cfg.osk_auto);
-        titled_row(
+        headed_row(
             &card,
             "Launch automatically in tablet mode",
             None,
@@ -194,26 +166,26 @@ impl Ui {
 
         // pop-osk settings (optional `osk_*` keys of the same file).
         let osk_show = dropdown_of(&logic::SHOW_CHOICES);
-        titled_row(
+        headed_row(
             &card,
             "Show on a text field",
             Some("For apps that support text-input (COSMIC apps, terminals…)"),
             &osk_show,
         );
         let osk_layout = dropdown_of(&logic::LAYOUT_CHOICES);
-        titled_row(&card, "Layout", None, &osk_layout);
+        headed_row(&card, "Layout", None, &osk_layout);
         let (lo, hi) = tabletd::config::OSK_HEIGHT_RANGE;
         let osk_height =
             gtk::Scale::with_range(gtk::Orientation::Horizontal, lo as f64, hi as f64, 1.0);
         osk_height.set_width_request(220);
         osk_height.set_value_pos(gtk::PositionType::Right);
-        titled_row(&card, "Keyboard height", None, &osk_height);
+        headed_row(&card, "Keyboard height", None, &osk_height);
         let (lo, hi) = tabletd::config::OSK_OPACITY_RANGE;
         let osk_opacity =
             gtk::Scale::with_range(gtk::Orientation::Horizontal, lo as f64, hi as f64, 1.0);
         osk_opacity.set_width_request(220);
         osk_opacity.set_value_pos(gtk::PositionType::Right);
-        titled_row(&card, "Keyboard opacity", None, &osk_opacity);
+        headed_row(&card, "Keyboard opacity", None, &osk_opacity);
         let im_hint = gtk::Label::new(Some("GTK/Qt apps: to have them open the keyboard by themselves, run “im-config -n none” then log in again (GTK_IM_MODULE=ibus prevents it). The manual button works everywhere."));
         im_hint.set_xalign(0.0);
         im_hint.set_wrap(true);

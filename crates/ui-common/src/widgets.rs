@@ -57,6 +57,26 @@ pub fn titled_row(
     hint: Option<&str>,
     widget: &impl IsA<gtk::Widget>,
 ) -> gtk::Box {
+    build_titled_row(card, title, hint, widget, false)
+}
+
+/// Same as [`titled_row`] with a bold title and a regular-size hint.
+pub fn headed_row(
+    card: &gtk::Box,
+    title: &str,
+    hint: Option<&str>,
+    widget: &impl IsA<gtk::Widget>,
+) -> gtk::Box {
+    build_titled_row(card, title, hint, widget, true)
+}
+
+fn build_titled_row(
+    card: &gtk::Box,
+    title: &str,
+    hint: Option<&str>,
+    widget: &impl IsA<gtk::Widget>,
+    heading: bool,
+) -> gtk::Box {
     let r = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     r.add_css_class("setting-row");
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -65,13 +85,18 @@ pub fn titled_row(
     let head = gtk::Label::new(Some(title));
     head.set_xalign(0.0);
     head.set_wrap(true);
+    if heading {
+        head.add_css_class("heading");
+    }
     text.append(&head);
     if let Some(hint) = hint {
         let sub = gtk::Label::new(Some(hint));
         sub.set_xalign(0.0);
         sub.set_wrap(true);
         sub.add_css_class("dim-label");
-        sub.add_css_class("caption");
+        if !heading {
+            sub.add_css_class("caption");
+        }
         text.append(&sub);
     }
     widget.as_ref().set_valign(gtk::Align::Center);
