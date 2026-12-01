@@ -6,6 +6,10 @@ license.workspace = true
 repository.workspace = true
 description = "COSMIC desktop widgets (audio spectrum, clock, gauges, now playing, weather, sticky note), native Wayland, no GTK."
 
+[lib]
+name = "widgets_core"
+path = "src/lib.rs"
+
 [[bin]]
 name = "cosmic-widgets"
 path = "src/main.rs"

@@ -990,7 +990,7 @@ mod tests {
             .unwrap()
             .accents
             .unwrap();
-        let d = crate::theme::appearance_defaults();
+        let d = widgets_core::theme::appearance_defaults();
         assert_eq!(d["accent1"].as_str(), Some(cosmic.0));
         assert_eq!(d["accent2"].as_str(), Some(cosmic.1));
         for Preset {

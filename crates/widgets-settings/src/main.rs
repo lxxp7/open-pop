@@ -10,13 +10,8 @@
 // `config::defaults()` builds the whole tree in a single `json!` expression.
 #![recursion_limit = "512"]
 
-// The schema and its defaults are the daemon's, included verbatim: a single definition, no possible drift. (The daemon is a GTK-free binary and must stay so; this crate does not modify it.) Whatever this program does not use is not an error.
-#[allow(dead_code)]
-#[path = "../../widgets/src/config.rs"]
-mod config;
-#[allow(dead_code)]
-#[path = "../../widgets/src/theme.rs"]
-mod theme;
+// The schema and its defaults are the daemon's, via its library: a single definition, no possible drift.
+use widgets_core::config;
 
 mod geocode;
 mod pages;

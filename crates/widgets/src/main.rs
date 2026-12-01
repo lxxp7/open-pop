@@ -4,14 +4,14 @@
 
 mod app;
 mod audio;
-mod config;
 mod daemon;
 mod mpris;
 mod render;
 mod sysinfo;
 mod text;
-mod theme;
 mod widgets;
+
+use widgets_core::{config, theme};
 
 use std::fs::OpenOptions;
 use std::process::ExitCode;
