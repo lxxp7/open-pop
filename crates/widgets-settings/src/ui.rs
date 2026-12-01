@@ -387,13 +387,7 @@ pub fn run() -> glib::ExitCode {
     pop_tools_ui::run_single_window(
         APP_ID,
         |display| {
-            let provider = gtk::CssProvider::new();
-            provider.load_from_string(NAV_CSS);
-            gtk::style_context_add_provider_for_display(
-                display,
-                &provider,
-                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-            );
+            pop_tools_ui::install_css(display, NAV_CSS, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
         },
         |app| {
             let ctx = Ctx::build(app);

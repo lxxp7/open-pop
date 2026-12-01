@@ -130,11 +130,9 @@ pub fn apply(appearance: &Appearance, display: &gdk::Display) -> bool {
                 if let Some(old) = slot.take() {
                     gtk::style_context_remove_provider_for_display(&old.display, &old.provider);
                 }
-                let provider = gtk::CssProvider::new();
-                provider.load_from_string(&appearance.stylesheet(key.1));
-                gtk::style_context_add_provider_for_display(
+                let provider = crate::css::install_css(
                     display,
-                    &provider,
+                    &appearance.stylesheet(key.1),
                     gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
                 );
                 *slot = Some(Applied {

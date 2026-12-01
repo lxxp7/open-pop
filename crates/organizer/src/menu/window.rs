@@ -160,24 +160,10 @@ pub fn run(start: Instant) -> glib::ExitCode {
             return;
         };
         let css = format!("{}\n{}", theme::css(&cfg.theme), style::css(&cfg.theme));
-        {
-            let provider = gtk::CssProvider::new();
-            provider.load_from_string(&css);
-            gtk::style_context_add_provider_for_display(
-                &display,
-                &provider,
-                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-            );
-        }
+        pop_tools_ui::install_css(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
         let style = config::style_file();
         if style.exists() {
-            let user = gtk::CssProvider::new();
-            user.load_from_path(&style);
-            gtk::style_context_add_provider_for_display(
-                &display,
-                &user,
-                gtk::STYLE_PROVIDER_PRIORITY_USER,
-            );
+            pop_tools_ui::install_user_css(&display, &style);
         }
     });
 

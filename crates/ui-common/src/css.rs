@@ -6,6 +6,28 @@
 //! the GL renderer (Cairo rendering). No `text-transform` (GTK <= 4.14).
 
 use crate::palette::{render, resolve_palette, Look, TextSize};
+use gtk::gdk;
+
+/// Loads `css` in a new provider registered on `display` at `priority`.
+pub fn install_css(display: &gdk::Display, css: &str, priority: u32) -> gtk::CssProvider {
+    let provider = gtk::CssProvider::new();
+    provider.load_from_string(css);
+    gtk::style_context_add_provider_for_display(display, &provider, priority);
+    provider
+}
+
+/// Loads the stylesheet at `path` in a new provider registered on `display`
+/// at `USER` priority.
+pub fn install_user_css(display: &gdk::Display, path: &std::path::Path) -> gtk::CssProvider {
+    let provider = gtk::CssProvider::new();
+    provider.load_from_path(path);
+    gtk::style_context_add_provider_for_display(
+        display,
+        &provider,
+        gtk::STYLE_PROVIDER_PRIORITY_USER,
+    );
+    provider
+}
 
 pub const BASE_CSS: &str = ".section-title{font-weight:bold;opacity:0.8;}";
 

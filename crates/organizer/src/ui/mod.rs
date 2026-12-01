@@ -129,11 +129,9 @@ pub fn run(start: std::time::Instant) -> glib::ExitCode {
             return;
         };
 
-        let base = gtk::CssProvider::new();
-        base.load_from_string(theme::BASE_CSS);
-        gtk::style_context_add_provider_for_display(
+        pop_tools_ui::install_css(
             &display,
-            &base,
+            theme::BASE_CSS,
             gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
         );
 
@@ -146,13 +144,7 @@ pub fn run(start: std::time::Instant) -> glib::ExitCode {
 
         let style = config::style_file();
         if style.exists() {
-            let user = gtk::CssProvider::new();
-            user.load_from_path(&style);
-            gtk::style_context_add_provider_for_display(
-                &display,
-                &user,
-                gtk::STYLE_PROVIDER_PRIORITY_USER,
-            );
+            pop_tools_ui::install_user_css(&display, &style);
         }
     });
 

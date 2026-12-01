@@ -21,7 +21,9 @@ mod tests;
 
 pub use appearance::{apply, json_i32, system_prefers_dark, Appearance};
 pub use bootstrap::run_single_window;
-pub use css::{build_css, AppLayer, BASE_CSS, DIALOG_CLASS, EXTRAS, SURFACES};
+pub use css::{
+    build_css, install_css, install_user_css, AppLayer, BASE_CSS, DIALOG_CLASS, EXTRAS, SURFACES,
+};
 pub use palette::{
     palette, palette_key, render, resolve_palette, themed, Look, Palette, TextSize,
     GLASS_OPACITY_DEFAULT, GLASS_OPACITY_MAX, GLASS_OPACITY_MIN, THEME_KEYS,
