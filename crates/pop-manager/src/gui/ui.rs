@@ -10,7 +10,7 @@ use pop_tools_ui::dialogs::{self, Confirmation};
 use pop_tools_ui::widgets::{
     card, chip, footer, footer_button, group, margins, row, style_window, ButtonKind,
 };
-use pop_tools_ui::{apply, scrub_child_env, software_renderer_forced, Appearance};
+use pop_tools_ui::{scrub_child_env, software_renderer_forced};
 use std::cell::{Cell, RefCell};
 use std::process::Command;
 use std::rc::Rc;
@@ -51,23 +51,15 @@ struct Pane {
 }
 
 pub fn run() -> glib::ExitCode {
-    pop_tools_ui::prefer_software_renderer();
-    let app = gtk::Application::builder().application_id(APP_ID).build();
-    app.connect_startup(|_| {
-        if let Some(display) = gtk::gdk::Display::default() {
-            apply(&Appearance::shared(), &display);
-        }
-    });
-    app.connect_activate(|app| {
-        if let Some(w) = app.windows().first() {
-            w.present();
-            return;
-        }
-        let ui = Ui::new(app);
-        WINDOW.with(|w| *w.borrow_mut() = Some(ui.clone()));
-        ui.window.present();
-    });
-    app.run_with_args::<&str>(&[])
+    pop_tools_ui::run_single_window(
+        APP_ID,
+        |_| {},
+        |app| {
+            let ui = Ui::new(app);
+            WINDOW.with(|w| *w.borrow_mut() = Some(ui.clone()));
+            ui.window.present();
+        },
+    )
 }
 
 fn system() -> Result<System, String> {

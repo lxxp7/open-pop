@@ -7,7 +7,6 @@
 use gtk::glib;
 use gtk::prelude::*;
 use pop_tools_ui::widgets::{card, footer_button, group, margins, style_window, ButtonKind};
-use pop_tools_ui::{apply, Appearance};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -51,24 +50,15 @@ struct Ui {
 }
 
 pub fn run() -> glib::ExitCode {
-    pop_tools_ui::prefer_software_renderer();
-    let app = gtk::Application::builder().application_id(APP_ID).build();
-    app.connect_startup(|_| {
-        if let Some(display) = gtk::gdk::Display::default() {
-            apply(&Appearance::shared(), &display);
-        }
-    });
-    app.connect_activate(|app| {
-        // Second activation: bring the existing window forward.
-        if let Some(w) = app.windows().first() {
-            w.present();
-            return;
-        }
-        let ui = Ui::new(app);
-        WINDOW.with(|w| *w.borrow_mut() = Some(ui.clone()));
-        ui.window.present();
-    });
-    app.run_with_args::<&str>(&[])
+    pop_tools_ui::run_single_window(
+        APP_ID,
+        |_| {},
+        |app| {
+            let ui = Ui::new(app);
+            WINDOW.with(|w| *w.borrow_mut() = Some(ui.clone()));
+            ui.window.present();
+        },
+    )
 }
 
 fn row(title: &str, subtitle: &str, widgets: &[&gtk::Widget]) -> gtk::Box {

@@ -6,6 +6,7 @@
 //! Call [`prefer_software_renderer`] first thing in `main`.
 
 pub mod appearance;
+pub mod bootstrap;
 pub mod css;
 pub mod dialogs;
 pub mod i18n;
@@ -19,6 +20,7 @@ pub mod testkit;
 mod tests;
 
 pub use appearance::{apply, json_i32, system_prefers_dark, Appearance};
+pub use bootstrap::run_single_window;
 pub use css::{build_css, AppLayer, BASE_CSS, DIALOG_CLASS, EXTRAS, SURFACES};
 pub use palette::{
     palette, palette_key, render, resolve_palette, themed, Look, Palette, TextSize,

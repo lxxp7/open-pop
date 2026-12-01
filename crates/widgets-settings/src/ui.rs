@@ -4,7 +4,6 @@ use gtk::glib;
 use gtk::prelude::*;
 use pop_tools_ui::dialogs::{self, Confirmation};
 use pop_tools_ui::widgets::{chip, ButtonKind, ChipKind};
-use pop_tools_ui::{apply, Appearance};
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -385,32 +384,25 @@ fn nav_label(title: &str) -> gtk::Label {
 }
 
 pub fn run() -> glib::ExitCode {
-    pop_tools_ui::prefer_software_renderer();
-    let app = gtk::Application::builder().application_id(APP_ID).build();
-    app.connect_startup(|_| {
-        if let Some(display) = gtk::gdk::Display::default() {
-            apply(&Appearance::shared(), &display);
+    pop_tools_ui::run_single_window(
+        APP_ID,
+        |display| {
             let provider = gtk::CssProvider::new();
             provider.load_from_string(NAV_CSS);
             gtk::style_context_add_provider_for_display(
-                &display,
+                display,
                 &provider,
                 gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
             );
-        }
-    });
-    app.connect_activate(|app| {
-        if let Some(w) = app.windows().first() {
-            w.present();
-            return;
-        }
-        let ctx = Ctx::build(app);
-        CTX.with(|c| *c.borrow_mut() = Some(ctx.clone()));
-        if let Some(win) = ctx.window() {
-            win.present();
-        }
-    });
-    app.run_with_args::<&str>(&[])
+        },
+        |app| {
+            let ctx = Ctx::build(app);
+            CTX.with(|c| *c.borrow_mut() = Some(ctx.clone()));
+            if let Some(win) = ctx.window() {
+                win.present();
+            }
+        },
+    )
 }
 
 impl Ctx {
