@@ -327,15 +327,9 @@ impl System for Real {
         }
     }
     fn spawn_detached(&self, program: &Path) -> Result<(), String> {
-        use std::os::unix::process::CommandExt;
         let mut command = std::process::Command::new(program);
         pop_tools_ui::scrub_child_env(&mut command);
-        command
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .process_group(0);
-        let mut child = command.spawn().map_err(|e| e.to_string())?;
+        let mut child = common::process::spawn_detached(&mut command).map_err(|e| e.to_string())?;
         // Reaped when it ends (no zombie), without polling.
         std::thread::spawn(move || {
             let _ = child.wait();

@@ -12,8 +12,7 @@ use pop_tools_ui::widgets::{
 };
 use pop_tools_ui::{apply, scrub_child_env, software_renderer_forced, Appearance};
 use std::cell::{Cell, RefCell};
-use std::os::unix::process::CommandExt;
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::rc::Rc;
 
 use crate::text;
@@ -672,13 +671,9 @@ impl Ui {
                 r#"if command -v tail >/dev/null 2>&1; then tail --pid="$1" -f /dev/null; else sleep 1; fi; exec "$0""#,
             )
             .arg(exe)
-            .arg(std::process::id().to_string())
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .process_group(0);
+            .arg(std::process::id().to_string());
         scrub_child_env(&mut cmd);
-        match cmd.spawn() {
+        match common::process::spawn_detached(&mut cmd) {
             Ok(_) => {
                 if let Some(app) = self.window.application() {
                     app.quit();

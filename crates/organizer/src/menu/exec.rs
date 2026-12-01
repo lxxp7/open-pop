@@ -7,9 +7,8 @@
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::Mutex;
 
 use gtk::gio;
@@ -346,14 +345,9 @@ fn spawn_detached_env(argv: &[String], env: &[(&str, &str)]) -> io::Result<()> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "empty command"))?;
     let mut c = Command::new(program);
     apply_child_env(&mut c);
-    c.args(args)
-        .envs(env.iter().copied())
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0);
+    c.args(args).envs(env.iter().copied());
     // The menu quits right after: the child is re-adopted, no `wait` is needed.
-    c.spawn().map(|_| ())
+    common::process::spawn_detached(&mut c).map(|_| ())
 }
 
 /// Opens the organizer grid: the installed launcher (which reactivates a
@@ -412,6 +406,7 @@ pub fn run_in_terminal(steps: &[Cmd], env: &dyn Env) -> Result<(), String> {
 mod tests {
     use super::super::tree::testenv::{full, FakeEnv};
     use super::*;
+    use std::process::Stdio;
 
     #[test]
     fn launch_context_hides_the_settings_posed_for_us() {
