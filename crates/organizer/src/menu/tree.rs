@@ -1170,6 +1170,25 @@ mod tests {
         }
     }
 
+    fn snapshot() -> String {
+        let mut alt = full();
+        alt.bins.remove("cosmic-files");
+        alt.bins.remove("cosmic-monitor");
+        alt.bins.remove("cosmic-osd");
+        alt.bins.remove("fwupdmgr");
+        alt.bins.insert("gnome-system-monitor");
+        alt.dirs.clear();
+        alt.session = None;
+        alt.frequent.clear();
+        alt.desktops.clear();
+        format!("{:#?}\n=====\n{:#?}\n", build(&full()), build(&alt))
+    }
+
+    #[test]
+    fn build_output_matches_snapshot() {
+        assert_eq!(snapshot(), include_str!("tree_snapshot.txt"));
+    }
+
     #[test]
     fn full_machine_has_every_top_level_entry() {
         let root = build(&full());

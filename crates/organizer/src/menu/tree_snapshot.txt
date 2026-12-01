@@ -1,0 +1,1843 @@
+[
+    Node {
+        id: "apps",
+        label: "Applications",
+        keywords: "grid launcher organizer apps",
+        icon: "apps",
+        desc: "Your whole application grid",
+        kind: Action(
+            OpenGrid,
+        ),
+    },
+    Node {
+        id: "quick",
+        label: "Quick access",
+        keywords: "open files terminal folders",
+        icon: "bolt",
+        desc: "Files, terminal, folders…",
+        kind: Submenu(
+            [
+                Node {
+                    id: "q-files",
+                    label: "Files",
+                    keywords: "manager folders explorer files",
+                    icon: "",
+                    desc: "Browse your files",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "cosmic-files",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "q-terminal",
+                    label: "Terminal",
+                    keywords: "console shell command line",
+                    icon: "",
+                    desc: "Command line",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "cosmic-term",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "q-monitor",
+                    label: "System monitor",
+                    keywords: "processes cpu memory ram tasks",
+                    icon: "",
+                    desc: "CPU, memory, processes",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "cosmic-monitor",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "q-store",
+                    label: "Software store",
+                    keywords: "store applications install",
+                    icon: "",
+                    desc: "Application store",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "cosmic-store",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "q-folders",
+                    label: "Folders",
+                    keywords: "directories documents downloads",
+                    icon: "",
+                    desc: "Documents, Downloads…",
+                    kind: Submenu(
+                        [
+                            Node {
+                                id: "dir-home",
+                                label: "Home folder",
+                                keywords: "home house",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Spawn(
+                                        [
+                                            "cosmic-files",
+                                            "/home/user",
+                                        ],
+                                    ),
+                                ),
+                            },
+                            Node {
+                                id: "dir-documents",
+                                label: "Documents",
+                                keywords: "textes",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Spawn(
+                                        [
+                                            "cosmic-files",
+                                            "/home/user/Documents",
+                                        ],
+                                    ),
+                                ),
+                            },
+                            Node {
+                                id: "dir-pictures",
+                                label: "Pictures",
+                                keywords: "photos screenshots",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Spawn(
+                                        [
+                                            "cosmic-files",
+                                            "/home/user/Images",
+                                        ],
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                },
+                Node {
+                    id: "q-frequent",
+                    label: "Frequent applications",
+                    keywords: "recent favorites used",
+                    icon: "",
+                    desc: "Most used",
+                    kind: Submenu(
+                        [
+                            Node {
+                                id: "freq-org.mozilla.firefox",
+                                label: "Firefox",
+                                keywords: "frequent recent used",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    LaunchDesktop(
+                                        "org.mozilla.firefox",
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                },
+                Node {
+                    id: "tools",
+                    label: "Pop tools",
+                    keywords: "pop outils utilitaires",
+                    icon: "",
+                    desc: "Maintenance, sync, widgets…",
+                    kind: Submenu(
+                        [
+                            Node {
+                                id: "tool-maintenance",
+                                label: "Maintenance",
+                                keywords: "cleanup cache orphans logs",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    LaunchDesktop(
+                                        "com.github.cosmicmaintenance",
+                                    ),
+                                ),
+                            },
+                            Node {
+                                id: "tool-tablet",
+                                label: "Tablet mode",
+                                keywords: "rotation touch virtual keyboard",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    LaunchDesktop(
+                                        "com.github.cosmictabletmode.rs",
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "capture",
+        label: "Capture",
+        keywords: "screenshot screen image",
+        icon: "camera",
+        desc: "Area, window or full screen",
+        kind: Submenu(
+            [
+                Node {
+                    id: "cap-pick",
+                    label: "Pick an area or a window",
+                    keywords: "capture screenshot interactive selection region",
+                    icon: "",
+                    desc: "With the COSMIC tool",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "sh",
+                                "-c",
+                                "sleep \"$0\"; exec \"$@\"",
+                                "0.4",
+                                "cosmic-screenshot",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "cap-screen",
+                    label: "Full screen",
+                    keywords: "capture screenshot full screen",
+                    icon: "",
+                    desc: "Saved in Pictures",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "sh",
+                                "-c",
+                                "sleep \"$0\"; exec \"$@\"",
+                                "0.4",
+                                "cosmic-screenshot",
+                                "--interactive=false",
+                                "--save-dir",
+                                "/home/user/Images",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "cap-screen-5",
+                    label: "Full screen in 5 seconds",
+                    keywords: "capture screenshot timer delay",
+                    icon: "",
+                    desc: "Time to open a menu",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "sh",
+                                "-c",
+                                "sleep \"$0\"; exec \"$@\"",
+                                "5",
+                                "cosmic-screenshot",
+                                "--interactive=false",
+                                "--save-dir",
+                                "/home/user/Images",
+                            ],
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "toggles",
+        label: "Toggle",
+        keywords: "network radio theme toggle",
+        icon: "sliders",
+        desc: "Wi-Fi, Bluetooth, theme, power…",
+        kind: Submenu(
+            [
+                Node {
+                    id: "tg-wifi",
+                    label: "Wi-Fi",
+                    keywords: "wifi wireless network internet",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Wifi,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "tg-bluetooth",
+                    label: "Bluetooth",
+                    keywords: "bt controller headset devices",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Bluetooth,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "tg-airplane",
+                    label: "Airplane mode",
+                    keywords: "airplane radios wireless",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Airplane,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "tg-dnd",
+                    label: "Do not disturb",
+                    keywords: "notifications silence dnd",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Dnd,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "tg-profile",
+                    label: "Power profile",
+                    keywords: "power performance saving battery",
+                    icon: "",
+                    desc: "",
+                    kind: Submenu(
+                        [
+                            Node {
+                                id: "prof-battery",
+                                label: "Power saver",
+                                keywords: "battery saving endurance",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Quick(
+                                        Profile(
+                                            Battery,
+                                        ),
+                                    ),
+                                ),
+                            },
+                            Node {
+                                id: "prof-balanced",
+                                label: "Balanced",
+                                keywords: "normal default",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Quick(
+                                        Profile(
+                                            Balanced,
+                                        ),
+                                    ),
+                                ),
+                            },
+                            Node {
+                                id: "prof-performance",
+                                label: "Performance",
+                                keywords: "rapide puissance",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Quick(
+                                        Profile(
+                                            Performance,
+                                        ),
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                },
+                Node {
+                    id: "tg-dark",
+                    label: "Dark theme",
+                    keywords: "mode light dark appearance night",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        SetDark(
+                            None,
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "sound",
+        label: "Sound and brightness",
+        keywords: "volume mic screen",
+        icon: "speaker",
+        desc: "Volume, microphone, brightness",
+        kind: Submenu(
+            [
+                Node {
+                    id: "snd-up",
+                    label: "Volume up",
+                    keywords: "sound audio louder volume",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Volume(
+                                1,
+                            ),
+                        ),
+                    ),
+                },
+                Node {
+                    id: "snd-down",
+                    label: "Volume down",
+                    keywords: "sound audio quieter volume",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Volume(
+                                -1,
+                            ),
+                        ),
+                    ),
+                },
+                Node {
+                    id: "snd-mute",
+                    label: "Mute sound",
+                    keywords: "mute silence",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Mute,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "snd-mic",
+                    label: "Mute microphone",
+                    keywords: "microphone mute",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            MicMute,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "br-up",
+                    label: "Brightness up",
+                    keywords: "screen brighter brightness",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Brightness(
+                                1,
+                            ),
+                        ),
+                    ),
+                },
+                Node {
+                    id: "br-down",
+                    label: "Brightness down",
+                    keywords: "screen darker brightness",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Brightness(
+                                -1,
+                            ),
+                        ),
+                    ),
+                },
+                Node {
+                    id: "snd-settings",
+                    label: "Sound settings",
+                    keywords: "output input devices audio",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "sound",
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "install",
+        label: "Install",
+        keywords: "ajouter logiciel paquet",
+        icon: "plus",
+        desc: "APT, Flatpak, package file",
+        kind: Submenu(
+            [
+                Node {
+                    id: "install-apt",
+                    label: "APT package…",
+                    keywords: "apt deb dpkg software",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Search(
+                            Apt,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "install-flatpak",
+                    label: "Flatpak…",
+                    keywords: "flathub software",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Search(
+                            Flatpak,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "install-file",
+                    label: "Package file (.deb, .flatpak)…",
+                    keywords: "local deb flatpakref snap browse",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        PickPackageFile,
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "uninstall",
+        label: "Uninstall",
+        keywords: "delete remove application uninstall",
+        icon: "trash",
+        desc: "Remove an application",
+        kind: Action(
+            UninstallList,
+        ),
+    },
+    Node {
+        id: "updates",
+        label: "Updates",
+        keywords: "update upgrade maj",
+        icon: "refresh",
+        desc: "System, Flatpak, firmware",
+        kind: Submenu(
+            [
+                Node {
+                    id: "update-all",
+                    label: "Update everything (APT + Flatpak)",
+                    keywords: "upgrade system",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Terminal(
+                            [
+                                [
+                                    "pkexec",
+                                    "sh",
+                                    "-c",
+                                    "apt-get update && apt-get upgrade -y",
+                                ],
+                                [
+                                    "flatpak",
+                                    "update",
+                                    "-y",
+                                ],
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "update-apt",
+                    label: "APT only",
+                    keywords: "packages deb upgrade",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Terminal(
+                            [
+                                [
+                                    "pkexec",
+                                    "sh",
+                                    "-c",
+                                    "apt-get update && apt-get upgrade -y",
+                                ],
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "update-flatpak",
+                    label: "Flatpak only",
+                    keywords: "flathub applications",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Terminal(
+                            [
+                                [
+                                    "flatpak",
+                                    "update",
+                                    "-y",
+                                ],
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "update-firmware",
+                    label: "Firmware (fwupd)",
+                    keywords: "bios uefi microcode lvfs",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Terminal(
+                            [
+                                [
+                                    "fwupdmgr",
+                                    "refresh",
+                                ],
+                                [
+                                    "fwupdmgr",
+                                    "update",
+                                ],
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "update-center",
+                    label: "Open the Update Center",
+                    keywords: "update center window",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        LaunchDesktop(
+                            "com.github.cosmicupdatecenter.rs",
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "settings",
+        label: "Settings",
+        keywords: "settings configuration",
+        icon: "gear",
+        desc: "Network, sound, displays, appearance…",
+        kind: Submenu(
+            [
+                Node {
+                    id: "settings-all",
+                    label: "All settings",
+                    keywords: "settings configuration cosmic",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-wifi",
+                    label: "Wi-Fi",
+                    keywords: "wifi wireless network internet",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "wireless",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-network",
+                    label: "Network",
+                    keywords: "network ethernet wired vpn",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "network",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-bluetooth",
+                    label: "Bluetooth",
+                    keywords: "devices controller",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "bluetooth",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-sound",
+                    label: "Sound",
+                    keywords: "audio volume micro sortie",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "sound",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-displays",
+                    label: "Displays",
+                    keywords: "display monitor resolution brightness",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "displays",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-power",
+                    label: "Power",
+                    keywords: "battery sleep power",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "power",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-keyboard",
+                    label: "Keyboard",
+                    keywords: "shortcuts layout keys",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "keyboard",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-mouse",
+                    label: "Mouse",
+                    keywords: "pointer speed scrolling",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "mouse",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-touchpad",
+                    label: "Touchpad",
+                    keywords: "trackpad geste",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "touchpad",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-wallpaper",
+                    label: "Wallpaper",
+                    keywords: "wallpaper background image",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "wallpaper",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-appearance",
+                    label: "Appearance",
+                    keywords: "theme colors accent font",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "appearance",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-panel",
+                    label: "Top bar",
+                    keywords: "panneau panel applets",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "panel",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-dock",
+                    label: "Dock",
+                    keywords: "taskbar",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "dock",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-defaults",
+                    label: "Default applications",
+                    keywords: "browser open mime",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "default-apps",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-startup",
+                    label: "Startup applications",
+                    keywords: "autostart session",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "startup-apps",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-datetime",
+                    label: "Date and time",
+                    keywords: "clock timezone",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "date-time",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-language",
+                    label: "Language and region",
+                    keywords: "locale format",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "region-language",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-users",
+                    label: "Users",
+                    keywords: "account password",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "users",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-about",
+                    label: "About",
+                    keywords: "system version hardware",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "about",
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "system",
+        label: "System",
+        keywords: "session alimentation",
+        icon: "power",
+        desc: "Lock, log out, shut down",
+        kind: Submenu(
+            [
+                Node {
+                    id: "sys-lock",
+                    label: "Lock",
+                    keywords: "screen lock",
+                    icon: "",
+                    desc: "Locks the screen",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "loginctl",
+                                "lock-session",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "sys-suspend",
+                    label: "Suspend",
+                    keywords: "sleep suspend",
+                    icon: "",
+                    desc: "Puts the computer to sleep",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "systemctl",
+                                "suspend",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "sys-logout",
+                    label: "Log out",
+                    keywords: "logout sign out close",
+                    icon: "",
+                    desc: "Ends your session",
+                    kind: Action(
+                        Confirm {
+                            prompt: "Log out?",
+                            then: Spawn(
+                                [
+                                    "loginctl",
+                                    "terminate-session",
+                                    "3",
+                                ],
+                            ),
+                        },
+                    ),
+                },
+                Node {
+                    id: "sys-reboot",
+                    label: "Restart",
+                    keywords: "reboot restart",
+                    icon: "",
+                    desc: "Restarts the computer",
+                    kind: Action(
+                        Confirm {
+                            prompt: "Restart the computer?",
+                            then: Spawn(
+                                [
+                                    "systemctl",
+                                    "reboot",
+                                ],
+                            ),
+                        },
+                    ),
+                },
+                Node {
+                    id: "sys-poweroff",
+                    label: "Shut down",
+                    keywords: "shutdown power off",
+                    icon: "",
+                    desc: "Shuts the computer down",
+                    kind: Action(
+                        Confirm {
+                            prompt: "Shut down the computer?",
+                            then: Spawn(
+                                [
+                                    "systemctl",
+                                    "poweroff",
+                                ],
+                            ),
+                        },
+                    ),
+                },
+            ],
+        ),
+    },
+]
+=====
+[
+    Node {
+        id: "apps",
+        label: "Applications",
+        keywords: "grid launcher organizer apps",
+        icon: "apps",
+        desc: "Your whole application grid",
+        kind: Action(
+            OpenGrid,
+        ),
+    },
+    Node {
+        id: "quick",
+        label: "Quick access",
+        keywords: "open files terminal folders",
+        icon: "bolt",
+        desc: "Files, terminal, folders…",
+        kind: Submenu(
+            [
+                Node {
+                    id: "q-terminal",
+                    label: "Terminal",
+                    keywords: "console shell command line",
+                    icon: "",
+                    desc: "Command line",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "cosmic-term",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "q-monitor",
+                    label: "System monitor",
+                    keywords: "processes cpu memory ram tasks",
+                    icon: "",
+                    desc: "CPU, memory, processes",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "gnome-system-monitor",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "q-store",
+                    label: "Software store",
+                    keywords: "store applications install",
+                    icon: "",
+                    desc: "Application store",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "cosmic-store",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "q-folders",
+                    label: "Folders",
+                    keywords: "directories documents downloads",
+                    icon: "",
+                    desc: "Documents, Downloads…",
+                    kind: Submenu(
+                        [
+                            Node {
+                                id: "dir-home",
+                                label: "Home folder",
+                                keywords: "home house",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Spawn(
+                                        [
+                                            "xdg-open",
+                                            "/home/user",
+                                        ],
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "capture",
+        label: "Capture",
+        keywords: "screenshot screen image",
+        icon: "camera",
+        desc: "Area, window or full screen",
+        kind: Submenu(
+            [
+                Node {
+                    id: "cap-pick",
+                    label: "Pick an area or a window",
+                    keywords: "capture screenshot interactive selection region",
+                    icon: "",
+                    desc: "With the COSMIC tool",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "sh",
+                                "-c",
+                                "sleep \"$0\"; exec \"$@\"",
+                                "0.4",
+                                "cosmic-screenshot",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "cap-screen",
+                    label: "Full screen",
+                    keywords: "capture screenshot full screen",
+                    icon: "",
+                    desc: "Saved in Pictures",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "sh",
+                                "-c",
+                                "sleep \"$0\"; exec \"$@\"",
+                                "0.4",
+                                "cosmic-screenshot",
+                                "--interactive=false",
+                                "--save-dir",
+                                "/home/user",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "cap-screen-5",
+                    label: "Full screen in 5 seconds",
+                    keywords: "capture screenshot timer delay",
+                    icon: "",
+                    desc: "Time to open a menu",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "sh",
+                                "-c",
+                                "sleep \"$0\"; exec \"$@\"",
+                                "5",
+                                "cosmic-screenshot",
+                                "--interactive=false",
+                                "--save-dir",
+                                "/home/user",
+                            ],
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "toggles",
+        label: "Toggle",
+        keywords: "network radio theme toggle",
+        icon: "sliders",
+        desc: "Wi-Fi, Bluetooth, theme, power…",
+        kind: Submenu(
+            [
+                Node {
+                    id: "tg-wifi",
+                    label: "Wi-Fi",
+                    keywords: "wifi wireless network internet",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Wifi,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "tg-bluetooth",
+                    label: "Bluetooth",
+                    keywords: "bt controller headset devices",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Bluetooth,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "tg-airplane",
+                    label: "Airplane mode",
+                    keywords: "airplane radios wireless",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Airplane,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "tg-dnd",
+                    label: "Do not disturb",
+                    keywords: "notifications silence dnd",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Dnd,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "tg-profile",
+                    label: "Power profile",
+                    keywords: "power performance saving battery",
+                    icon: "",
+                    desc: "",
+                    kind: Submenu(
+                        [
+                            Node {
+                                id: "prof-battery",
+                                label: "Power saver",
+                                keywords: "battery saving endurance",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Quick(
+                                        Profile(
+                                            Battery,
+                                        ),
+                                    ),
+                                ),
+                            },
+                            Node {
+                                id: "prof-balanced",
+                                label: "Balanced",
+                                keywords: "normal default",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Quick(
+                                        Profile(
+                                            Balanced,
+                                        ),
+                                    ),
+                                ),
+                            },
+                            Node {
+                                id: "prof-performance",
+                                label: "Performance",
+                                keywords: "rapide puissance",
+                                icon: "",
+                                desc: "",
+                                kind: Action(
+                                    Quick(
+                                        Profile(
+                                            Performance,
+                                        ),
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                },
+                Node {
+                    id: "tg-dark",
+                    label: "Dark theme",
+                    keywords: "mode light dark appearance night",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        SetDark(
+                            None,
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "sound",
+        label: "Sound and brightness",
+        keywords: "volume mic screen",
+        icon: "speaker",
+        desc: "Volume, microphone, brightness",
+        kind: Submenu(
+            [
+                Node {
+                    id: "snd-up",
+                    label: "Volume up",
+                    keywords: "sound audio louder volume",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Volume(
+                                1,
+                            ),
+                        ),
+                    ),
+                },
+                Node {
+                    id: "snd-down",
+                    label: "Volume down",
+                    keywords: "sound audio quieter volume",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Volume(
+                                -1,
+                            ),
+                        ),
+                    ),
+                },
+                Node {
+                    id: "snd-mute",
+                    label: "Mute sound",
+                    keywords: "mute silence",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Mute,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "snd-mic",
+                    label: "Mute microphone",
+                    keywords: "microphone mute",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            MicMute,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "br-up",
+                    label: "Brightness up",
+                    keywords: "screen brighter brightness",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Brightness(
+                                1,
+                            ),
+                        ),
+                    ),
+                },
+                Node {
+                    id: "br-down",
+                    label: "Brightness down",
+                    keywords: "screen darker brightness",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Quick(
+                            Brightness(
+                                -1,
+                            ),
+                        ),
+                    ),
+                },
+                Node {
+                    id: "snd-settings",
+                    label: "Sound settings",
+                    keywords: "output input devices audio",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "sound",
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "install",
+        label: "Install",
+        keywords: "ajouter logiciel paquet",
+        icon: "plus",
+        desc: "APT, Flatpak, package file",
+        kind: Submenu(
+            [
+                Node {
+                    id: "install-apt",
+                    label: "APT package…",
+                    keywords: "apt deb dpkg software",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Search(
+                            Apt,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "install-flatpak",
+                    label: "Flatpak…",
+                    keywords: "flathub software",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Search(
+                            Flatpak,
+                        ),
+                    ),
+                },
+                Node {
+                    id: "install-file",
+                    label: "Package file (.deb, .flatpak)…",
+                    keywords: "local deb flatpakref snap browse",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        PickPackageFile,
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "uninstall",
+        label: "Uninstall",
+        keywords: "delete remove application uninstall",
+        icon: "trash",
+        desc: "Remove an application",
+        kind: Action(
+            UninstallList,
+        ),
+    },
+    Node {
+        id: "updates",
+        label: "Updates",
+        keywords: "update upgrade maj",
+        icon: "refresh",
+        desc: "System, Flatpak, firmware",
+        kind: Submenu(
+            [
+                Node {
+                    id: "update-all",
+                    label: "Update everything (APT + Flatpak)",
+                    keywords: "upgrade system",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Terminal(
+                            [
+                                [
+                                    "pkexec",
+                                    "sh",
+                                    "-c",
+                                    "apt-get update && apt-get upgrade -y",
+                                ],
+                                [
+                                    "flatpak",
+                                    "update",
+                                    "-y",
+                                ],
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "update-apt",
+                    label: "APT only",
+                    keywords: "packages deb upgrade",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Terminal(
+                            [
+                                [
+                                    "pkexec",
+                                    "sh",
+                                    "-c",
+                                    "apt-get update && apt-get upgrade -y",
+                                ],
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "update-flatpak",
+                    label: "Flatpak only",
+                    keywords: "flathub applications",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Terminal(
+                            [
+                                [
+                                    "flatpak",
+                                    "update",
+                                    "-y",
+                                ],
+                            ],
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "settings",
+        label: "Settings",
+        keywords: "settings configuration",
+        icon: "gear",
+        desc: "Network, sound, displays, appearance…",
+        kind: Submenu(
+            [
+                Node {
+                    id: "settings-all",
+                    label: "All settings",
+                    keywords: "settings configuration cosmic",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-wifi",
+                    label: "Wi-Fi",
+                    keywords: "wifi wireless network internet",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "wireless",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-network",
+                    label: "Network",
+                    keywords: "network ethernet wired vpn",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "network",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-bluetooth",
+                    label: "Bluetooth",
+                    keywords: "devices controller",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "bluetooth",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-sound",
+                    label: "Sound",
+                    keywords: "audio volume micro sortie",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "sound",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-displays",
+                    label: "Displays",
+                    keywords: "display monitor resolution brightness",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "displays",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-power",
+                    label: "Power",
+                    keywords: "battery sleep power",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "power",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-keyboard",
+                    label: "Keyboard",
+                    keywords: "shortcuts layout keys",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "keyboard",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-mouse",
+                    label: "Mouse",
+                    keywords: "pointer speed scrolling",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "mouse",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-touchpad",
+                    label: "Touchpad",
+                    keywords: "trackpad geste",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "touchpad",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-wallpaper",
+                    label: "Wallpaper",
+                    keywords: "wallpaper background image",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "wallpaper",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-appearance",
+                    label: "Appearance",
+                    keywords: "theme colors accent font",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "appearance",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-panel",
+                    label: "Top bar",
+                    keywords: "panneau panel applets",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "panel",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-dock",
+                    label: "Dock",
+                    keywords: "taskbar",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "dock",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-defaults",
+                    label: "Default applications",
+                    keywords: "browser open mime",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "default-apps",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-startup",
+                    label: "Startup applications",
+                    keywords: "autostart session",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "startup-apps",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-datetime",
+                    label: "Date and time",
+                    keywords: "clock timezone",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "date-time",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-language",
+                    label: "Language and region",
+                    keywords: "locale format",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "region-language",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-users",
+                    label: "Users",
+                    keywords: "account password",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "users",
+                        ),
+                    ),
+                },
+                Node {
+                    id: "set-about",
+                    label: "About",
+                    keywords: "system version hardware",
+                    icon: "",
+                    desc: "",
+                    kind: Action(
+                        Settings(
+                            "about",
+                        ),
+                    ),
+                },
+            ],
+        ),
+    },
+    Node {
+        id: "system",
+        label: "System",
+        keywords: "session alimentation",
+        icon: "power",
+        desc: "Lock, log out, shut down",
+        kind: Submenu(
+            [
+                Node {
+                    id: "sys-lock",
+                    label: "Lock",
+                    keywords: "screen lock",
+                    icon: "",
+                    desc: "Locks the screen",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "loginctl",
+                                "lock-session",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "sys-suspend",
+                    label: "Suspend",
+                    keywords: "sleep suspend",
+                    icon: "",
+                    desc: "Puts the computer to sleep",
+                    kind: Action(
+                        Spawn(
+                            [
+                                "systemctl",
+                                "suspend",
+                            ],
+                        ),
+                    ),
+                },
+                Node {
+                    id: "sys-reboot",
+                    label: "Restart",
+                    keywords: "reboot restart",
+                    icon: "",
+                    desc: "Restarts the computer",
+                    kind: Action(
+                        Confirm {
+                            prompt: "Restart the computer?",
+                            then: Spawn(
+                                [
+                                    "systemctl",
+                                    "reboot",
+                                ],
+                            ),
+                        },
+                    ),
+                },
+                Node {
+                    id: "sys-poweroff",
+                    label: "Shut down",
+                    keywords: "shutdown power off",
+                    icon: "",
+                    desc: "Shuts the computer down",
+                    kind: Action(
+                        Confirm {
+                            prompt: "Shut down the computer?",
+                            then: Spawn(
+                                [
+                                    "systemctl",
+                                    "poweroff",
+                                ],
+                            ),
+                        },
+                    ),
+                },
+            ],
+        ),
+    },
+]
