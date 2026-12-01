@@ -4,6 +4,7 @@ pub mod config;
 pub mod layout;
 pub mod panel;
 pub mod process;
+pub mod repo;
 pub mod ron_bindings;
 pub mod systemd;
 pub mod xdg;

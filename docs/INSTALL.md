@@ -12,7 +12,7 @@
 ## 1. Get the sources
 
 ```bash
-git clone https://github.com/OWNER/open-pop.git ~/open-pop
+git clone https://github.com/lxxp7/open-pop.git ~/open-pop
 cd ~/open-pop
 ```
 

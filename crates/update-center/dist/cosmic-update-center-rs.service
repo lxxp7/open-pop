@@ -1,6 +1,6 @@
 [Unit]
 Description=APT + Flatpak update check (Rust version)
-Documentation=https://github.com/OWNER/open-pop
+Documentation=https://github.com/lxxp7/open-pop
 Conflicts=cosmic-update-center.service
 
 [Service]

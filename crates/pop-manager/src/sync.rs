@@ -8,7 +8,7 @@ use crate::runner::{Cmd, Runner};
 use std::io;
 use std::path::Path;
 
-pub const REPO_SLUG: &str = "OWNER/open-pop";
+pub use common::repo::REPO_SLUG;
 pub const BRANCH: &str = "main";
 
 pub fn is_managed(repo: &Repo, paths: &Paths) -> bool {

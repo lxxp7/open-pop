@@ -23,7 +23,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO_SLUG="OWNER/open-pop"
+REPO_SLUG="lxxp7/open-pop"
 ARCH="x86_64"
 
 say()  { printf '==> %s\n' "$*"; }
