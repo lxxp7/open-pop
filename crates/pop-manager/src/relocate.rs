@@ -29,7 +29,6 @@
 use crate::backup;
 use crate::cli::{Ctx, Loaded, Opts};
 use crate::manifest::Manifest;
-use crate::migrate::{confirm, is_exec};
 use crate::paths::Paths;
 use crate::repo::is_repo;
 use crate::sha256;
@@ -1045,18 +1044,13 @@ pub fn run(
     i32::from(!report.ok)
 }
 
-/// Offers to tidy before `update` / `migrate` when the old layout
+/// Offers to tidy before `update` when the old layout
 /// is detected. `Some(true)`: tidied (reload the repository); `Some(false)`:
 /// nothing done, continue; `None`: tidying failed, stop.
-///
-/// `tools_only` (migrate): only the tool directories trigger the
-/// offer; a clone or backups at the old place change nothing
-/// for a migration, which must only modify what it replaces.
 pub fn offer_before(
     ctx: &Ctx,
     opts: &Opts,
     loaded: &Loaded,
-    tools_only: bool,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Option<bool> {
@@ -1064,12 +1058,7 @@ pub fn offer_before(
         return Some(false);
     }
     let found = detect(&ctx.paths, &loaded.manifest);
-    let pending = if tools_only {
-        found.moves.iter().any(|m| m.tool.is_some())
-    } else {
-        found.pending()
-    };
-    if !pending {
+    if !found.pending() {
         return Some(false);
     }
     let _ = writeln!(
@@ -1100,6 +1089,22 @@ pub fn offer_before(
         ..Opts::default()
     };
     (run(ctx, &yes, loaded, out, err) == 0).then_some(true)
+}
+
+fn is_exec(p: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
+fn confirm(out: &mut dyn Write) -> bool {
+    let stdin = io::stdin();
+    if !stdin.is_terminal() {
+        return false;
+    }
+    let _ = write!(out, "Continue? [y/N] ");
+    let _ = out.flush();
+    let mut line = String::new();
+    stdin.read_line(&mut line).is_ok() && matches!(line.trim().to_lowercase().as_str(), "y" | "yes")
 }
 
 #[cfg(test)]

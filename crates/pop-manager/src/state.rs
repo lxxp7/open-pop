@@ -86,24 +86,6 @@ pub(crate) fn is_real_dir(p: &Path) -> bool {
     fs::symlink_metadata(p).is_ok_and(|m| m.is_dir())
 }
 
-fn python_outdated(repo: &Repo, dir: &str, installed: &Path) -> bool {
-    let src = repo.file(&format!("apps/{dir}"));
-    let Ok(entries) = fs::read_dir(&src) else {
-        return false;
-    };
-    for e in entries.flatten() {
-        let name = e.file_name();
-        if !name.to_string_lossy().ends_with(".py") {
-            continue;
-        }
-        match (fs::read(e.path()), fs::read(installed.join(&name))) {
-            (Ok(a), Ok(b)) if a == b => {}
-            _ => return true,
-        }
-    }
-    false
-}
-
 impl Probe<'_> {
     fn units(&self, names: &[String]) -> Vec<UnitState> {
         names
@@ -145,10 +127,7 @@ impl Probe<'_> {
             availability: None,
         };
         match (g, &tool.v1, &tool.v2) {
-            (Gen::V1, Some(l), _) => {
-                st.outdated =
-                    installed && self.repo.is_some_and(|r| python_outdated(r, &l.dir, &dst));
-            }
+            (Gen::V1, Some(_), _) => {}
             (Gen::V2, _, Some(p)) => {
                 if installed {
                     st.version = fs::read_to_string(dst.join("VERSION"))
@@ -314,24 +293,6 @@ mod tests {
             ..probe(&f, &init)
         };
         assert!(!p.tool(t).v2.unwrap().outdated);
-    }
-
-    #[test]
-    fn python_outdated_compares_py_files() {
-        let f = fx();
-        let init = RecordingInit::new();
-        let inst = f.paths.share().join("ia");
-        fs::create_dir_all(&inst).unwrap();
-        fs::write(f.repo.file("apps/a/main.py"), "print(1)").unwrap();
-        let t = &f.manifest.tools[0];
-        assert!(
-            probe(&f, &init).tool(t).v1.unwrap().outdated,
-            "missing file"
-        );
-        fs::write(inst.join("main.py"), "print(1)").unwrap();
-        assert!(!probe(&f, &init).tool(t).v1.unwrap().outdated);
-        fs::write(inst.join("main.py"), "print(0)").unwrap();
-        assert!(probe(&f, &init).tool(t).v1.unwrap().outdated);
     }
 
     #[test]

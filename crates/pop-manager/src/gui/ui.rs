@@ -37,7 +37,6 @@ struct Ui {
     scroller: gtk::ScrolledWindow,
     pane: Pane,
     update_all: gtk::Button,
-    migrate: gtk::Button,
     relocate: gtk::Button,
     snapshot: RefCell<Snapshot>,
     loading: Cell<bool>,
@@ -203,11 +202,9 @@ impl Ui {
         let close = footer_button("Close", ButtonKind::Normal);
         let update_all = footer_button("Update everything", ButtonKind::Suggested);
         update_all.set_sensitive(false);
-        let migrate = footer_button("Migrate to v2…", ButtonKind::Normal);
-        migrate.set_visible(false);
         let relocate = footer_button("Tidy up the installation…", ButtonKind::Normal);
         relocate.set_visible(false);
-        outer.append(&footer(&[&close, &relocate, &migrate, &update_all]));
+        outer.append(&footer(&[&close, &relocate, &update_all]));
         window.set_child(Some(&outer));
 
         let ui = Rc::new(Ui {
@@ -220,7 +217,6 @@ impl Ui {
             scroller,
             pane,
             update_all: update_all.clone(),
-            migrate: migrate.clone(),
             relocate: relocate.clone(),
             snapshot: RefCell::new(Snapshot::default()),
             loading: Cell::new(false),
@@ -249,14 +245,6 @@ impl Ui {
             move |_| {
                 if let Some(ui) = weak.upgrade() {
                     ui.update_all();
-                }
-            }
-        });
-        migrate.connect_clicked({
-            let weak = weak.clone();
-            move |_| {
-                if let Some(ui) = weak.upgrade() {
-                    ui.migrate();
                 }
             }
         });
@@ -353,8 +341,6 @@ impl Ui {
         self.hint.set_visible(hint.is_some());
         self.update_all
             .set_sensitive(snap.repo.is_some() && outdated_count(&snap.tools) > 0);
-        self.migrate
-            .set_visible(snap.repo.is_some() && !snap.migratable.is_empty());
         self.relocate.set_visible(!snap.relocate.is_empty());
         self.clear_content();
 
@@ -569,59 +555,6 @@ impl Ui {
             "Updating the tools".to_string(),
             Job::UpdateAll,
             self_update,
-        );
-    }
-
-    fn migrate(self: &Rc<Self>) {
-        let names: Vec<String> = {
-            let snap = self.snapshot.borrow();
-            snap.tools
-                .iter()
-                .filter(|t| snap.migratable.contains(&t.key))
-                .map(|t| t.name.clone())
-                .collect()
-        };
-        let weak = Rc::downgrade(self);
-        dialogs::run_work(
-            Some(self.window.upcast_ref()),
-            "migrate-preview",
-            "Migration to v2 — preview",
-            None,
-            |log| run_job(&Job::Migrate { preview: true }, log),
-            move |ok| {
-                let Some(ui) = weak.upgrade() else { return };
-                if !ok {
-                    return;
-                }
-                let body = tf("Migrate to v2?\n\nFor: {tools}.\n\nThe Rust version is installed and checked, then the Python version is DELETED (launchers, services, panel button). Your settings are kept and a backup is made in ~/pop-tools/backups/. The details of what will be removed are in the previous window.", &[("tools", &names.join(", "))]);
-                let (heading, cancel, yes) = (
-                    "Confirmation".to_string(),
-                    "Annuler".to_string(),
-                    "Migrate".to_string(),
-                );
-                let weak = Rc::downgrade(&ui);
-                let self_migrates = names.iter().any(|n| n == "Pop Manager");
-                dialogs::confirm(
-                    &ui.window,
-                    &Confirmation {
-                        heading: &heading,
-                        body: &body,
-                        cancel: &cancel,
-                        yes: &yes,
-                        kind: ButtonKind::Destructive,
-                    },
-                    move || {
-                        if let Some(ui) = weak.upgrade() {
-                            ui.launch(
-                                "migrate".to_string(),
-                                "Migration to v2".to_string(),
-                                Job::Migrate { preview: false },
-                                self_migrates,
-                            );
-                        }
-                    },
-                );
-            },
         );
     }
 

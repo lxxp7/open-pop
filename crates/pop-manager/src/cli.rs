@@ -27,8 +27,6 @@ Commands:
   update [tool]             reinstall what is installed and outdated
   remove <tool>             remove (settings kept)
   switch <tool> v1|v2       switch to a generation (installs if needed)
-  migrate                   move installed tools from v1 (Python) to v2 (Rust),
-                            then DELETE v1 (see below)
   relocate                  tidy an installation made before ~/pop-tools (directories
                             ~/.local/share/<name>-rs, clone, backups) into ~/pop-tools;
                             backs up first, verifies, rolls back if needed;
@@ -38,12 +36,9 @@ Options:
   --v1, --v2                target generation (install, update, remove)
   --all                     remove: also remove both generations
   --force                   update: reinstall even if up to date
-  --yes, -y                 migrate, relocate: confirm without asking
+  --yes, -y                 relocate: confirm without asking
   --finish                  relocate: remove the compatibility links left
                             at the old location, if nothing uses them anymore
-  --only <tool>             migrate: only migrate this tool
-  --with-widgets-daemon     migrate: also replace the Python widgets daemon (by default
-                            it stays in place; only the Rust settings are installed)
   --check                   list, status: also query the latest GitHub release
   --offline                 do not contact GitHub (releases): local binaries only
   -n, --dry-run             describe what would be done, without running anything
@@ -59,13 +54,8 @@ SHA-256 sum before any installation.
 
 v1 is never deleted by an installation or a switch to v2:
 its services are only disabled. \"switch <tool> v1\" re-enables them.
-Only \"migrate\" deletes v1, tool by tool, AFTER installing and verifying v2
-(binary, launchers, units, panel button and shortcuts re-read from the files).
-It first backs up the shortcuts, the panel and the services into
-~/pop-tools/backups/, keeps your settings, can be replayed and accepts
---dry-run.
 Everything is installed in ~/pop-tools (or $POP_TOOLS_HOME): apps/<tool>/, repo/, backups/.
-\"update\" and \"migrate\" offer \"relocate\" when the old layout is detected.
+\"update\" offers \"relocate\" when the old layout is detected.
 Exit codes: 0 success, 1 failure, 2 usage error.
 ";
 
@@ -83,8 +73,6 @@ pub struct Opts {
     pub check: bool,
     pub offline: bool,
     pub yes: bool,
-    pub with_widgets_daemon: bool,
-    pub only: Option<String>,
     pub finish: bool,
 }
 
@@ -96,7 +84,6 @@ pub enum Command {
     Update(Option<String>),
     Remove(String),
     Switch(String, Gen),
-    Migrate,
     Relocate,
     Help,
     Version,
@@ -120,13 +107,6 @@ pub fn parse(args: &[String]) -> Result<(Opts, Command), UsageError> {
             "--offline" => opts.offline = true,
             "-y" | "--yes" => opts.yes = true,
             "--finish" => opts.finish = true,
-            "--with-widgets-daemon" => opts.with_widgets_daemon = true,
-            "--only" => {
-                let v = it
-                    .next()
-                    .ok_or_else(|| UsageError("--only expects a tool name".into()))?;
-                opts.only = Some(v.clone());
-            }
             "--v1" => set_gen(&mut opts, Gen::V1)?,
             "--v2" => set_gen(&mut opts, Gen::V2)?,
             "--repo" => {
@@ -148,7 +128,6 @@ pub fn parse(args: &[String]) -> Result<(Opts, Command), UsageError> {
         ["list"] => Command::List,
         ["status"] => Command::Status(None),
         ["status", t] => Command::Status(Some((*t).into())),
-        ["migrate"] => Command::Migrate,
         ["relocate"] => Command::Relocate,
         ["update"] => Command::Update(None),
         ["update", t] => Command::Update(Some((*t).into())),
@@ -163,8 +142,9 @@ pub fn parse(args: &[String]) -> Result<(Opts, Command), UsageError> {
         ["switch", ..] if pos.len() < 3 => {
             return Err(UsageError("\"switch\" expects a tool and v1 or v2".into()))
         }
-        [c @ ("list" | "status" | "update" | "install" | "remove" | "switch" | "migrate"
-        | "relocate"), ..] => return Err(too_many(c)),
+        [c @ ("list" | "status" | "update" | "install" | "remove" | "switch" | "relocate"), ..] => {
+            return Err(too_many(c))
+        }
         [c, ..] => return Err(UsageError(format!("unknown command: {c}"))),
     };
     Ok((opts, cmd))
@@ -354,17 +334,10 @@ pub fn run(ctx: &Ctx, opts: &Opts, cmd: &Command, out: &mut dyn Write, err: &mut
     );
     let wants_release = matches!(
         cmd,
-        Command::Install(_) | Command::Update(_) | Command::Switch(..) | Command::Migrate
+        Command::Install(_) | Command::Update(_) | Command::Switch(..)
     ) || (opts.check && matches!(cmd, Command::List | Command::Status(_)));
-    let loaded = if matches!(cmd, Command::Update(_) | Command::Migrate) {
-        match crate::relocate::offer_before(
-            ctx,
-            opts,
-            &loaded,
-            matches!(cmd, Command::Migrate),
-            io.out,
-            io.err,
-        ) {
+    let loaded = if matches!(cmd, Command::Update(_)) {
+        match crate::relocate::offer_before(ctx, opts, &loaded, io.out, io.err) {
             None => return 1,
             Some(false) => loaded,
             Some(true) => match load(ctx, opts) {
@@ -391,9 +364,6 @@ pub fn run(ctx: &Ctx, opts: &Opts, cmd: &Command, out: &mut dyn Write, err: &mut
             io.err,
             "cosmic-pop-manager: GitHub release unavailable: {e}"
         );
-    }
-    if matches!(cmd, Command::Migrate) {
-        return crate::migrate::run(ctx, opts, &loaded, &lookup, io.out, io.err);
     }
     if is_action {
         return run_action(ctx, opts, cmd, &loaded, &lookup, &mut io);
@@ -436,7 +406,7 @@ pub fn run(ctx: &Ctx, opts: &Opts, cmd: &Command, out: &mut dyn Write, err: &mut
                     }
                     Err(e) => io.fail(&e),
                 },
-                _ => unreachable!("action, migration or help command handled above"),
+                _ => unreachable!("action or help command handled above"),
             }
         },
     )

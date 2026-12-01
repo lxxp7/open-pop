@@ -24,7 +24,7 @@ The set used by `.github/workflows/release.yml`, plus `build-essential`:
 
 ```bash
 sudo apt install build-essential pkg-config libgtk-4-dev libwayland-dev \
-  libxkbcommon-dev libfontconfig1-dev libfreetype-dev
+  libxkbcommon-dev libfontconfig-dev libfreetype-dev
 ```
 
 `libgtk-4-dev` pulls in GLib, Cairo, Pango and the other GTK4 headers. The
@@ -40,9 +40,9 @@ ships 4.14.
 | Tablet Mode settings (`cosmic-tablet-settings`) | yes | none | Depends on `cosmic-tabletd` as a library. |
 | Update Center (`cosmic-update-center`) | yes | none | |
 | Maintenance (`cosmic-maintenance`) | yes | none | |
-| Desktop Widgets (`cosmic-widgets`) | no | `libwayland-dev`, `libxkbcommon-dev`, `libfontconfig1-dev`, `libfreetype-dev` | Wayland client plus software rendering. |
+| Desktop Widgets (`cosmic-widgets`) | no | `libwayland-dev`, `libxkbcommon-dev`, `libfontconfig-dev`, `libfreetype-dev` | Wayland client plus software rendering. |
 | Widgets settings (`cosmic-widgets-settings`) | yes | none | |
-| On-screen Keyboard (`pop-osk`) | no | `libwayland-dev`, `libxkbcommon-dev`, `libfontconfig1-dev`, `libfreetype-dev` | Depends on `cosmic-tabletd` as a library. |
+| On-screen Keyboard (`pop-osk`) | no | `libwayland-dev`, `libxkbcommon-dev`, `libfontconfig-dev`, `libfreetype-dev` | Depends on `cosmic-tabletd` as a library. |
 | Resource Optimizer (`cosmic-resources`) | yes | none | |
 | Pop Manager (`cosmic-pop-manager`, `-gui`) | GUI only | none | `--no-default-features` builds the command line without GTK. |
 
@@ -55,7 +55,7 @@ In applet mode the organizer can become an overlay surface (out of the taskbar)
 when built with the `layer-shell` feature:
 
 ```bash
-sudo apt install libgtk4-layer-shell-dev
+# not in Ubuntu 24.04 apt: build gtk4-layer-shell from source, or skip the feature
 cargo build --release -p cosmic-app-organizer --features layer-shell
 ```
 
@@ -82,5 +82,5 @@ stripped, `panic = "abort"`; `tiny-skia` is built at `opt-level = 3`.
 | `gdbus` | `libglib2.0-bin` | Organizer (quick toggle) |
 | `flatpak` | `flatpak` | Organizer, Update Center, Maintenance |
 | `parec`, `pactl` | `pulseaudio-utils` or `pipewire-pulse` | Widgets (spectrum) |
-| Fira Sans font | not checked against apt; install it, or set `font_text` / `font_display` in the widgets config | Widgets (default font) |
+| Fira Sans font | not in Ubuntu 24.04 apt; install it manually, or set `font_text` / `font_display` in the widgets config | Widgets (default font) |
 | `gh` | `gh` | Pop Manager (release download), optional |

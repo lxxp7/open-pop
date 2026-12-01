@@ -6,7 +6,6 @@ pub mod footprint;
 pub mod init;
 pub mod job;
 pub mod manifest;
-pub mod migrate;
 pub mod paths;
 pub mod plan;
 pub mod release;

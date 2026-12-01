@@ -20,7 +20,7 @@ cd ~/open-pop
 
 ```bash
 sudo apt install build-essential pkg-config libgtk-4-dev libwayland-dev \
-  libxkbcommon-dev libfontconfig1-dev libfreetype-dev
+  libxkbcommon-dev libfontconfig-dev libfreetype-dev
 ```
 
 ## 3. Rust toolchain

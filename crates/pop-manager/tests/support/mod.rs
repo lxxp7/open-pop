@@ -229,7 +229,7 @@ pub fn cli_run(f: &Fixture, init: &dyn Init, runner: &dyn Runner, args: &[&str])
 
 impl Fixture {
     /// Minimal PATH folder for the root `install.sh`: essential system
-    /// tools (links), fake `systemctl`, fake `python3` (the v1 `gi` test) and,
+    /// tools (links), fake `systemctl` and,
     /// if requested, a fake `cargo`. Never the real cargo.
     pub fn script_path(&self, with_cargo: bool) -> String {
         let bin = self.tmp.path().join("scriptbin");
@@ -245,7 +245,6 @@ impl Fixture {
                 .unwrap_or_else(|| panic!("{tool} not found"));
             let _ = std::os::unix::fs::symlink(real, bin.join(tool));
         }
-        write_exec(&bin.join("python3"), "#!/bin/sh\nexit 0\n");
         if with_cargo {
             write_exec(
                 &bin.join("cargo"),

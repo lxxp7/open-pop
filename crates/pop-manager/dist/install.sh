@@ -146,7 +146,6 @@ uninstall_all() {
   rm -f "$DESKTOP_DIR/$APP_ID.desktop"
   update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
   say "Rust version uninstalled."
-  echo "   The Python manager (apps/pop-manager/) and the cloned repository are untouched."
 }
 
 case "${1:-}" in

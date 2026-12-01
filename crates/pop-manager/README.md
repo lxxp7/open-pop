@@ -65,7 +65,7 @@ worker thread, with live output (`job::run_with`); state comes from `job::scan`
 - **Repository**: `--repo`, `POP_MANAGER_REPO`, the binary's tree, then
   `~/.local/share/pop-manager/repo`.
 - **Installed version**: `VERSION` file of the v2 install folder, compared with
-  the crate's `Cargo.toml` `version`. v1: `*.py` files compared with the repository.
+  the crate's `Cargo.toml` `version`.
 
 ## Installing means running `dist/install.sh`
 
@@ -76,19 +76,13 @@ through the `*_BIN` variable if one exists (`dist/bin/<arch>/` or
 `target/release/`); otherwise the installer builds with `cargo build --release`.
 No binary and no cargo: refusal with the steps to follow.
 
-## GitHub releases and migration
+## GitHub releases
 
 Without a local binary, v2 is installed from the repository's **latest
 release** (private: through authenticated `gh`). Every file is verified against
 its SHA-256 sum (`SHA256SUMS`) before being installed (`src/release.rs`).
 `scripts/make-release.sh` builds the release. `--offline` cuts GitHub access,
 `--check` adds it to `list`/`status`.
-
-`cosmic-pop-manager migrate [--yes] [--dry-run] [--only <tool>] [--with-widgets-daemon]`
-replaces v1 with v2: installs and verifies v2 (binary, launchers, units, panel
-button and shortcuts re-read), then removes v1, after a backup in
-`~/.local/share/pop-manager/backups/`. Replayable; v1 untouched if verification
-fails. The widgets daemon of v1 stays in place unless `--with-widgets-daemon`.
 
 ## v1 / v2 coexistence
 

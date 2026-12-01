@@ -1,7 +1,6 @@
 use crate::actions::RowAction;
 use crate::cli::{self, Command, Ctx, Opts};
 use crate::manifest::Manifest;
-use crate::migrate;
 use crate::paths::Paths;
 use crate::release::ReleaseSource;
 use crate::repo::Repo;
@@ -18,7 +17,6 @@ pub struct Snapshot {
     pub managed: bool,
     pub manifest: Option<Manifest>,
     pub tools: Vec<ToolStatus>,
-    pub migratable: Vec<String>,
     pub tools_home: PathBuf,
     pub relocate: Vec<String>,
     pub warning: Option<String>,
@@ -75,7 +73,6 @@ pub fn scan(ctx: &Ctx, refresh: bool) -> Snapshot {
         meta.as_ref().map(|s| s as &dyn BinarySource),
         |probe| probe.all(&loaded.manifest),
     );
-    let migratable = migrate::pending(ctx, &loaded.manifest);
     let relocate = crate::relocate::detect(&ctx.paths, &loaded.manifest).describe();
     let managed = loaded
         .repo
@@ -86,7 +83,6 @@ pub fn scan(ctx: &Ctx, refresh: bool) -> Snapshot {
         managed,
         manifest: Some(loaded.manifest),
         tools,
-        migratable,
         tools_home: ctx.paths.tools_home().to_path_buf(),
         relocate,
         warning,
@@ -111,7 +107,6 @@ pub enum Job {
     Tool { tool: String, action: RowAction },
     UpdateAll,
     CloneRepo,
-    Migrate { preview: bool },
     Relocate { preview: bool },
 }
 
@@ -170,17 +165,6 @@ pub fn run_with(ctx: &Ctx, job: &Job, log: &mut dyn FnMut(&str)) -> bool {
         Job::UpdateAll => {
             sync_sources(ctx, log);
             run_cli(ctx, &Opts::default(), &Command::Update(None), log)
-        }
-        Job::Migrate { preview } => {
-            if !preview {
-                sync_sources(ctx, log);
-            }
-            let opts = Opts {
-                yes: true,
-                dry_run: *preview,
-                ..Opts::default()
-            };
-            run_cli(ctx, &opts, &Command::Migrate, log)
         }
         Job::Relocate { preview } => {
             let opts = Opts {

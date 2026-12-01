@@ -41,7 +41,7 @@ application library.
 git clone https://github.com/OWNER/open-pop.git ~/open-pop
 cd ~/open-pop
 sudo apt install build-essential pkg-config libgtk-4-dev libwayland-dev \
-  libxkbcommon-dev libfontconfig1-dev libfreetype-dev
+  libxkbcommon-dev libfontconfig-dev libfreetype-dev
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ./install.sh
 ```

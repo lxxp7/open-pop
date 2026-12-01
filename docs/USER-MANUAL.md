@@ -209,6 +209,4 @@ cosmic-pop-manager remove <tool>
 ```
 
 Options include `-n` / `--dry-run`, `--json`, `--offline`, `--repo <dir>`.
-Exit codes: 0 success, 1 failure, 2 usage error. The binary also has v1/v2
-switching and `migrate` commands, which only apply to an older Python
-generation of these tools that is not part of this repository.
+Exit codes: 0 success, 1 failure, 2 usage error.
