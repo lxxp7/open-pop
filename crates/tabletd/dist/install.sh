@@ -28,8 +28,8 @@
 set -euo pipefail
 
 DIST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CRATE_DIR="$(cd "$DIST_DIR/.." && pwd)"
-REPO_DIR="$(cd "$CRATE_DIR/../.." && pwd)"
+# shellcheck source=../../../scripts/lib/install-common.sh
+source "$DIST_DIR/../../../scripts/lib/install-common.sh"
 
 BIN="cosmic-tabletd"
 GUI_BIN="cosmic-tablet-settings"      # GTK4 settings (crates/tablet-settings)
@@ -39,42 +39,12 @@ INSTALL_DIR_NAME="cosmic-tablet-mode-rs"
 SERVICE="cosmic-tablet-mode-rs.service"
 CONFIG_DIR_NAME="cosmic-tablet-mode"        # shared config (v1 schema)
 
-# Single layout: ~/pop-tools/apps/<tool key> (base: $POP_TOOLS_HOME).
 TOOL_KEY="tablet-mode"
-POP_TOOLS_HOME="${POP_TOOLS_HOME:-$HOME/pop-tools}"
-case "$POP_TOOLS_HOME" in
-  /?*) ;;
-  *) echo "!! POP_TOOLS_HOME must be an absolute path: $POP_TOOLS_HOME" >&2; exit 1 ;;
-esac
 APP_DIR="$POP_TOOLS_HOME/apps/$TOOL_KEY"
 # Old location (before ~/pop-tools): reported at install, cleaned at uninstall.
 LEGACY_DIR="$HOME/.local/share/$INSTALL_DIR_NAME"
 DESKTOP_DIR="$HOME/.local/share/applications"
 UNIT_DIR="$HOME/.config/systemd/user"
-
-arch="$(uname -m)"
-
-say()  { printf '==> %s\n' "$*"; }
-warn() { printf '!! %s\n' "$*" >&2; }
-die()  { warn "$*"; exit 1; }
-# Value of an Exec=/ExecStart= field: quoted if the path has spaces.
-q()    { case "$1" in *[[:space:]]*) printf '"%s"' "$1" ;; *) printf '%s' "$1" ;; esac; }
-
-# Version to write in the VERSION marker: the one in crates/tabletd/Cargo.toml
-# (source of truth). Falls back to
-# `<bin> --version` when installing from a lone binary, without a source tree.
-tool_version() {
-  local cargo="$CRATE_DIR/Cargo.toml" v=""
-  if [[ -f "$cargo" ]]; then
-    # First `version = "x.y.z"` line of the [package] section (ignores
-    # `version.workspace = true`).
-    v="$(sed -n '/^\[package\]/,/^\[/{ s/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p }' "$cargo" | head -n1)"
-  fi
-  if [[ -z "$v" && -n "${1:-}" && -x "${1:-}" ]]; then
-    v="$("$1" --version 2>/dev/null | awk 'NF{print $NF; exit}')"
-  fi
-  printf '%s' "$v"
-}
 
 locate_binary() {
   if [[ -n "${TABLETD_BIN:-}" ]]; then
@@ -220,7 +190,7 @@ for a in "$@"; do
     --no-gui)              gui=no ;;
     --panel)               panel=yes ;;
     uninstall|--uninstall) action=uninstall ;;
-    --help|-h)             sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --help|-h)             sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)                     die "unknown argument: $a (see --help)" ;;
   esac
 done

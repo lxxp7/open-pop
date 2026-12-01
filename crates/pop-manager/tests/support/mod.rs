@@ -95,6 +95,7 @@ impl Fixture {
             }
         }
         fs::copy(ws.join("install.sh"), repo.join("install.sh")).unwrap();
+        copy_dir(&ws.join("scripts/lib"), &repo.join("scripts/lib"));
         write_exec(
             &shim.join("systemctl"),
             "#!/bin/sh\necho \"$*\" >> \"$HOME/systemctl.log\"\ncase \"$2\" in is-enabled|is-active) exit 1;; esac\nexit 0\n",
