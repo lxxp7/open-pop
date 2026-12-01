@@ -552,7 +552,7 @@ impl ScanResult {
             .iter()
             .map(|task| match task.sizer {
                 Sizer::Journal => Some(journal_size()),
-                Sizer::DuAbs(_) | Sizer::DuHome(_) => {
+                Sizer::DuAbs(_) | Sizer::DuHome(_) | Sizer::Trash => {
                     Some(tasks::sizer_path(task.sizer).map(|p| du(&p)).unwrap_or(0))
                 }
                 Sizer::Deferred => None,

@@ -6,6 +6,7 @@ use std::path::PathBuf;
 pub enum Sizer {
     DuAbs(&'static str),
     DuHome(&'static str),
+    Trash,
     Journal,
     /// No a priori computation ("computed during the cleanup").
     Deferred,
@@ -78,7 +79,7 @@ pub const TASKS: &[Task] = &[
         key: "trash",
         title: "Trash",
         desc: "⚠ These are YOUR files. Permanent deletion.",
-        sizer: Sizer::DuHome(".local/share/Trash"),
+        sizer: Sizer::Trash,
         action: Action::Trash,
     },
 ];
@@ -87,6 +88,7 @@ pub fn sizer_path(sizer: Sizer) -> Option<PathBuf> {
     match sizer {
         Sizer::DuAbs(p) => Some(PathBuf::from(p)),
         Sizer::DuHome(p) => Some(common::xdg::home().join(p)),
+        Sizer::Trash => Some(crate::clean::trash_dir()),
         _ => None,
     }
 }
