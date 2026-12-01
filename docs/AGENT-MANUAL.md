@@ -87,7 +87,7 @@ Release: bump the crate version and `VERSION`, run
 - No comments that restate the code. Comment only the reason something is done,
   or a known limit.
 - No personal data: no user names, emails, hostnames or absolute home paths in
-  code, docs or tests. Use `~` or `$HOME`. The repository slug is `OWNER/open-pop`.
+  code, docs or tests. Use `~` or `$HOME`. The repository slug is `lxxp7/open-pop`.
 - Never require `sudo` to install. Privileged actions go through `pkexec`, run
   on demand, and are grouped into one prompt.
 - Commands run as argv, never through a shell built from user input.

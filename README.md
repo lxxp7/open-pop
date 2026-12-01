@@ -38,7 +38,7 @@ application library.
 ## Quick start
 
 ```bash
-git clone https://github.com/OWNER/open-pop.git ~/open-pop
+git clone https://github.com/lxxp7/open-pop.git ~/open-pop
 cd ~/open-pop
 sudo apt install build-essential pkg-config libgtk-4-dev libwayland-dev \
   libxkbcommon-dev libfontconfig-dev libfreetype-dev

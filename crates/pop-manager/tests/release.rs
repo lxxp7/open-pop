@@ -69,7 +69,7 @@ fn installs_a_verified_release_binary_without_cargo() {
     assert!(dl[1].ends_with(
         "--pattern cosmic-widgets-x86_64 --pattern cosmic-widgets-settings-x86_64 -- v2.0.0"
     ));
-    assert!(dl.iter().all(|c| c.contains("--repo OWNER/open-pop")));
+    assert!(dl.iter().all(|c| c.contains("--repo lxxp7/open-pop")));
     assert!(
         leftovers(&f).is_empty(),
         "working folder removed: {:?}",

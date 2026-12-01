@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const REPO: &str = "OWNER/open-pop";
+use common::repo::REPO_SLUG as REPO;
 const BRANCH: &str = "main";
 const SUBDIR: &str = "crates/organizer";
 const TIMEOUT: Duration = Duration::from_secs(15);
