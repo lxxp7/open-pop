@@ -294,36 +294,24 @@ pub fn scan_daemons(proc_root: &Path, uid: u32) -> Vec<u32> {
 
 pub struct Real;
 
-const TIMEOUT: Duration = Duration::from_secs(30);
-
-fn systemctl(args: &[&str]) -> Result<(), String> {
-    let mut full = vec!["--user"];
-    full.extend_from_slice(args);
-    match common::process::run("systemctl", &full, TIMEOUT) {
-        Ok(o) if o.ok() => Ok(()),
-        Ok(o) => Err(o.error_message()),
-        Err(e) => Err(format!("systemctl : {e}")),
-    }
-}
-
 impl System for Real {
     fn unit_enabled(&self, unit: &str) -> bool {
-        systemctl(&["is-enabled", "--quiet", unit]).is_ok()
+        common::systemd::user(&["is-enabled", "--quiet", unit]).is_ok()
     }
     fn unit_enable(&self, unit: &str) -> Result<(), String> {
-        systemctl(&["enable", unit])
+        common::systemd::user(&["enable", unit])
     }
     fn unit_disable(&self, unit: &str) -> Result<(), String> {
-        systemctl(&["disable", unit])
+        common::systemd::user(&["disable", unit])
     }
     fn unit_disable_now(&self, unit: &str) -> Result<(), String> {
-        systemctl(&["disable", "--now", unit])
+        common::systemd::user(&["disable", "--now", unit])
     }
     fn unit_restart(&self, unit: &str) -> Result<(), String> {
-        systemctl(&["restart", unit])
+        common::systemd::user(&["restart", unit])
     }
     fn daemon_reload(&self) -> Result<(), String> {
-        systemctl(&["daemon-reload"])
+        common::systemd::user(&["daemon-reload"])
     }
     fn daemon_pids(&self) -> Vec<u32> {
         // SAFETY: `geteuid` has no preconditions.

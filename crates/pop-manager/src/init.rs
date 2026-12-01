@@ -1,5 +1,4 @@
-use common::process;
-use std::time::Duration;
+use common::systemd::user as systemctl;
 
 pub trait Init {
     fn is_enabled(&self, unit: &str) -> bool;
@@ -11,18 +10,6 @@ pub trait Init {
 }
 
 pub struct SystemdUser;
-
-const TIMEOUT: Duration = Duration::from_secs(30);
-
-fn systemctl(args: &[&str]) -> Result<(), String> {
-    let mut full = vec!["--user"];
-    full.extend_from_slice(args);
-    match process::run("systemctl", &full, TIMEOUT) {
-        Ok(o) if o.ok() => Ok(()),
-        Ok(o) => Err(o.error_message()),
-        Err(e) => Err(format!("systemctl: {e}")),
-    }
-}
 
 impl Init for SystemdUser {
     fn is_enabled(&self, unit: &str) -> bool {
