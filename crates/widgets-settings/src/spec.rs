@@ -397,33 +397,65 @@ const fn scale(lo: f64, hi: f64, step: f64) -> Kind {
     Kind::Scale { lo, hi, step }
 }
 
-pub const WIDGETS: [(&str, &str); 6] = [
-    ("spectrum", "Audio spectrum"),
-    ("clock", "Clock"),
-    ("gauges", "System gauges"),
-    ("nowplaying", "Now playing"),
-    ("weather", "Weather"),
-    ("notes", "Sticky note"),
+pub struct WidgetSpec {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub intro: &'static str,
+    pub style: Section,
+    pub advanced: Option<Section>,
+}
+
+pub const WIDGETS: [WidgetSpec; 6] = [
+    WidgetSpec {
+        id: "spectrum",
+        label: "Audio spectrum",
+        intro: "Reacts to the sound coming out of the speakers. The orientation follows the position by default: anchored to the right with a frame taller than wide, the bars grow to the left.",
+        style: SPECTRUM_STYLE,
+        advanced: Some(SPECTRUM_ADVANCED),
+    },
+    WidgetSpec {
+        id: "clock",
+        label: "Clock",
+        intro: "Large time and date on the wallpaper.",
+        style: CLOCK_STYLE,
+        advanced: Some(CLOCK_ADVANCED),
+    },
+    WidgetSpec {
+        id: "gauges",
+        label: "System gauges",
+        intro: "CPU, RAM, NVIDIA GPU and network throughput.",
+        style: GAUGES_STYLE,
+        advanced: Some(GAUGES_ADVANCED),
+    },
+    WidgetSpec {
+        id: "nowplaying",
+        label: "Now playing",
+        intro: "Current track via MPRIS — Spotify, browser, Deezer, local player…",
+        style: NOWPLAYING_STYLE,
+        advanced: Some(NOWPLAYING_ADVANCED),
+    },
+    WidgetSpec {
+        id: "weather",
+        label: "Weather",
+        intro: "Queries api.open-meteo.com. Only the coordinates below are sent.",
+        style: WEATHER_STYLE,
+        advanced: Some(WEATHER_ADVANCED),
+    },
+    WidgetSpec {
+        id: "notes",
+        label: "Sticky note",
+        intro: "The only widget that takes clicks: you can type in it. The others let the mouse through.",
+        style: NOTES_STYLE,
+        advanced: None,
+    },
 ];
 
 pub fn intro(widget: &str) -> &'static str {
-    match widget {
-        "spectrum" => {
-            "Reacts to the sound coming out of the speakers. The orientation follows the position by default: anchored to the right with a frame taller than wide, the bars grow to the left."
-        }
-        "clock" => "Large time and date on the wallpaper.",
-        "gauges" => "CPU, RAM, NVIDIA GPU and network throughput.",
-        "nowplaying" => {
-            "Current track via MPRIS — Spotify, browser, Deezer, local player…"
-        }
-        "weather" => {
-            "Queries api.open-meteo.com. Only the coordinates below are sent."
-        }
-        "notes" => {
-            "The only widget that takes clicks: you can type in it. The others let the mouse through."
-        }
-        _ => "",
-    }
+    find(widget).map_or("", |w| w.intro)
+}
+
+pub fn find(widget: &str) -> Option<&'static WidgetSpec> {
+    WIDGETS.iter().find(|w| w.id == widget)
 }
 
 const PLACEMENT: Section = Section {
@@ -738,25 +770,10 @@ const NOTES_STYLE: Section = Section {
 
 pub fn widget_sections(widget: &str) -> Vec<Section> {
     let mut out = vec![PLACEMENT];
-    match widget {
-        "spectrum" => out.push(SPECTRUM_STYLE),
-        "clock" => out.push(CLOCK_STYLE),
-        "gauges" => out.push(GAUGES_STYLE),
-        "nowplaying" => out.push(NOWPLAYING_STYLE),
-        "weather" => out.push(WEATHER_STYLE),
-        "notes" => out.push(NOTES_STYLE),
-        _ => {}
-    }
+    out.extend(find(widget).map(|w| w.style));
     out.push(READABILITY);
     out.push(TYPOGRAPHY);
-    match widget {
-        "spectrum" => out.push(SPECTRUM_ADVANCED),
-        "clock" => out.push(CLOCK_ADVANCED),
-        "gauges" => out.push(GAUGES_ADVANCED),
-        "nowplaying" => out.push(NOWPLAYING_ADVANCED),
-        "weather" => out.push(WEATHER_ADVANCED),
-        _ => {}
-    }
+    out.extend(find(widget).and_then(|w| w.advanced));
     out
 }
 
@@ -926,7 +943,7 @@ mod tests {
     #[test]
     fn every_widget_field_exists_in_the_daemon_defaults_and_is_in_range() {
         let cfg = config::defaults();
-        for (widget, _) in WIDGETS {
+        for WidgetSpec { id: widget, .. } in WIDGETS {
             for field in all_fields(widget) {
                 let ctx = format!("{widget}.{}", field.key);
                 let default = default_of(&cfg, widget, field.key)
@@ -952,13 +969,13 @@ mod tests {
 
     #[test]
     fn widget_list_matches_the_daemon_order() {
-        let names: Vec<&str> = WIDGETS.iter().map(|(n, _)| *n).collect();
+        let names: Vec<&str> = WIDGETS.iter().map(|w| w.id).collect();
         assert_eq!(names, config::ORDER);
     }
 
     #[test]
     fn no_key_is_offered_twice_on_a_page() {
-        for (widget, _) in WIDGETS {
+        for WidgetSpec { id: widget, .. } in WIDGETS {
             let mut keys: Vec<&str> = all_fields(widget).iter().map(|f| f.key).collect();
             keys.sort_unstable();
             let n = keys.len();
@@ -969,7 +986,7 @@ mod tests {
 
     #[test]
     fn every_widget_page_has_placement_style_and_the_shared_sections() {
-        for (widget, _) in WIDGETS {
+        for WidgetSpec { id: widget, .. } in WIDGETS {
             let titles: Vec<&str> = widget_sections(widget).iter().map(|s| s.title).collect();
             assert_eq!(&titles[..2], ["Placement", "Style"], "{widget}");
             assert!(titles.contains(&"Legibility") && titles.contains(&"Typography and colors"));
@@ -1017,7 +1034,7 @@ mod tests {
     #[test]
     fn choices_have_unique_keys() {
         let mut all: Vec<Choices> = vec![POSITIONS, LAYERS, GAUGES, SHADOWS];
-        for (widget, _) in WIDGETS {
+        for WidgetSpec { id: widget, .. } in WIDGETS {
             for field in all_fields(widget) {
                 if let Kind::Choice(c) = field.kind {
                     all.push(c);

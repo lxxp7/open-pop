@@ -627,11 +627,7 @@ pub fn build(ctx: &Rc<Ctx>, name: &str) -> gtk::Widget {
 fn widget_page(ctx: &Rc<Ctx>, widget: &str) -> gtk::Box {
     let page = page_box();
     let base: Base = vec!["widgets".into(), widget.into()];
-    let title = spec::WIDGETS
-        .iter()
-        .find(|(n, _)| *n == widget)
-        .map(|(_, t)| *t)
-        .unwrap_or("");
+    let title = spec::find(widget).map_or("", |w| w.label);
 
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     head.append(&title_label(title));
