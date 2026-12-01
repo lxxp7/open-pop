@@ -240,7 +240,7 @@ impl Ctx {
             let store = self.store.borrow();
             spec::WIDGETS
                 .iter()
-                .map(|(name, _)| (name.to_string(), store.bool(&["widgets", name, "enabled"])))
+                .map(|w| (w.id.to_string(), store.bool(&["widgets", w.id, "enabled"])))
                 .collect()
         };
         for (name, on) in enabled {
@@ -440,7 +440,7 @@ impl Ctx {
         nav.set_selection_mode(gtk::SelectionMode::Single);
         let mut names: Vec<(String, String)> = spec::WIDGETS
             .iter()
-            .map(|(n, title)| (n.to_string(), title.to_string()))
+            .map(|w| (w.id.to_string(), w.label.to_string()))
             .collect();
         names.push((APPEARANCE.to_string(), "Appearance".to_string()));
         names.push((GENERAL.to_string(), "General".to_string()));
@@ -639,6 +639,6 @@ mod tests {
     fn page_names_do_not_collide_with_widget_names() {
         assert!(!spec::WIDGETS
             .iter()
-            .any(|(n, _)| *n == APPEARANCE || *n == GENERAL));
+            .any(|w| w.id == APPEARANCE || w.id == GENERAL));
     }
 }
