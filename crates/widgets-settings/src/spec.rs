@@ -2,74 +2,296 @@
 //!
 //! Describing the pages as data makes it possible to **check** that they stay consistent with the daemon schema: every key exists in the defaults, every default is within its range or among its choices (see the tests).
 
-pub type Choices = &'static [(&'static str, &'static str)];
+#[derive(Debug)]
+pub struct Choice {
+    pub id: &'static str,
+    pub label: &'static str,
+}
+
+pub type Choices = &'static [Choice];
 
 pub const POSITIONS: Choices = &[
-    ("top-left", "Top left"),
-    ("top-center", "Top center"),
-    ("top-right", "Top right"),
-    ("middle-left", "Middle left"),
-    ("center", "Center"),
-    ("middle-right", "Middle right"),
-    ("bottom-left", "Bottom left"),
-    ("bottom-center", "Bottom center"),
-    ("bottom-right", "Bottom right"),
+    Choice {
+        id: "top-left",
+        label: "Top left",
+    },
+    Choice {
+        id: "top-center",
+        label: "Top center",
+    },
+    Choice {
+        id: "top-right",
+        label: "Top right",
+    },
+    Choice {
+        id: "middle-left",
+        label: "Middle left",
+    },
+    Choice {
+        id: "center",
+        label: "Center",
+    },
+    Choice {
+        id: "middle-right",
+        label: "Middle right",
+    },
+    Choice {
+        id: "bottom-left",
+        label: "Bottom left",
+    },
+    Choice {
+        id: "bottom-center",
+        label: "Bottom center",
+    },
+    Choice {
+        id: "bottom-right",
+        label: "Bottom right",
+    },
 ];
 
 const ORIENTATIONS: Choices = &[
-    ("auto", "Automatic (from the position)"),
-    ("up", "Upwards"),
-    ("down", "Downwards"),
-    ("left", "Leftwards"),
-    ("right", "Rightwards"),
+    Choice {
+        id: "auto",
+        label: "Automatic (from the position)",
+    },
+    Choice {
+        id: "up",
+        label: "Upwards",
+    },
+    Choice {
+        id: "down",
+        label: "Downwards",
+    },
+    Choice {
+        id: "left",
+        label: "Leftwards",
+    },
+    Choice {
+        id: "right",
+        label: "Rightwards",
+    },
 ];
 
-const SPECTRUM_STYLES: Choices = &[("bars", "Bars"), ("ring", "Ring"), ("wave", "Wave")];
-const GAUGE_STYLES: Choices = &[("ring", "Ring"), ("arc", "Arc"), ("bar", "Bar")];
+const SPECTRUM_STYLES: Choices = &[
+    Choice {
+        id: "bars",
+        label: "Bars",
+    },
+    Choice {
+        id: "ring",
+        label: "Ring",
+    },
+    Choice {
+        id: "wave",
+        label: "Wave",
+    },
+];
+const GAUGE_STYLES: Choices = &[
+    Choice {
+        id: "ring",
+        label: "Ring",
+    },
+    Choice {
+        id: "arc",
+        label: "Arc",
+    },
+    Choice {
+        id: "bar",
+        label: "Bar",
+    },
+];
 const LAYOUTS: Choices = &[
-    ("row", "In a row"),
-    ("grid", "In a grid"),
-    ("column", "In a column"),
+    Choice {
+        id: "row",
+        label: "In a row",
+    },
+    Choice {
+        id: "grid",
+        label: "In a grid",
+    },
+    Choice {
+        id: "column",
+        label: "In a column",
+    },
 ];
 const GRADIENTS: Choices = &[
-    ("amplitude", "By volume (recommended)"),
-    ("frequency", "By frequency"),
-    ("both", "Frequency and volume"),
-    ("none", "None"),
+    Choice {
+        id: "amplitude",
+        label: "By volume (recommended)",
+    },
+    Choice {
+        id: "frequency",
+        label: "By frequency",
+    },
+    Choice {
+        id: "both",
+        label: "Frequency and volume",
+    },
+    Choice {
+        id: "none",
+        label: "None",
+    },
 ];
 const PEAKS: Choices = &[
-    ("none", "None (recommended)"),
-    ("ledge", "Tinted ledge"),
-    ("line", "Thin line"),
+    Choice {
+        id: "none",
+        label: "None (recommended)",
+    },
+    Choice {
+        id: "ledge",
+        label: "Tinted ledge",
+    },
+    Choice {
+        id: "line",
+        label: "Thin line",
+    },
 ];
-const GLOWS: Choices = &[("none", "None"), ("soft", "Soft"), ("wide", "Wide")];
+const GLOWS: Choices = &[
+    Choice {
+        id: "none",
+        label: "None",
+    },
+    Choice {
+        id: "soft",
+        label: "Soft",
+    },
+    Choice {
+        id: "wide",
+        label: "Wide",
+    },
+];
 const RADII: Choices = &[
-    ("none", "Square"),
-    ("top", "Rounded top"),
-    ("full", "Fully rounded"),
+    Choice {
+        id: "none",
+        label: "Square",
+    },
+    Choice {
+        id: "top",
+        label: "Rounded top",
+    },
+    Choice {
+        id: "full",
+        label: "Fully rounded",
+    },
 ];
-pub const SHADOWS: Choices = &[("none", "None"), ("soft", "Soft"), ("outline", "Outline")];
-const SECONDS: Choices = &[("none", "Hidden"), ("digits", "Digits"), ("ring", "Ring")];
-const ICONS: Choices = &[("vector", "Vector"), ("emoji", "Emoji"), ("none", "None")];
+pub const SHADOWS: Choices = &[
+    Choice {
+        id: "none",
+        label: "None",
+    },
+    Choice {
+        id: "soft",
+        label: "Soft",
+    },
+    Choice {
+        id: "outline",
+        label: "Outline",
+    },
+];
+const SECONDS: Choices = &[
+    Choice {
+        id: "none",
+        label: "Hidden",
+    },
+    Choice {
+        id: "digits",
+        label: "Digits",
+    },
+    Choice {
+        id: "ring",
+        label: "Ring",
+    },
+];
+const ICONS: Choices = &[
+    Choice {
+        id: "vector",
+        label: "Vector",
+    },
+    Choice {
+        id: "emoji",
+        label: "Emoji",
+    },
+    Choice {
+        id: "none",
+        label: "None",
+    },
+];
 const STATES: Choices = &[
-    ("art-opacity", "Dimmed cover"),
-    ("badge", "Badge"),
-    ("none", "None"),
+    Choice {
+        id: "art-opacity",
+        label: "Dimmed cover",
+    },
+    Choice {
+        id: "badge",
+        label: "Badge",
+    },
+    Choice {
+        id: "none",
+        label: "None",
+    },
 ];
-const FREQ_DIRECTIONS: Choices = &[("low-first", "Lows first"), ("high-first", "Highs first")];
-const RING_DIRECTIONS: Choices = &[("cw", "Clockwise"), ("ccw", "Counter-clockwise")];
-const UNITS: Choices = &[("celsius", "°C"), ("fahrenheit", "°F")];
+const FREQ_DIRECTIONS: Choices = &[
+    Choice {
+        id: "low-first",
+        label: "Lows first",
+    },
+    Choice {
+        id: "high-first",
+        label: "Highs first",
+    },
+];
+const RING_DIRECTIONS: Choices = &[
+    Choice {
+        id: "cw",
+        label: "Clockwise",
+    },
+    Choice {
+        id: "ccw",
+        label: "Counter-clockwise",
+    },
+];
+const UNITS: Choices = &[
+    Choice {
+        id: "celsius",
+        label: "°C",
+    },
+    Choice {
+        id: "fahrenheit",
+        label: "°F",
+    },
+];
 pub const LAYERS: Choices = &[
-    ("background", "Wallpaper (lowest)"),
-    ("bottom", "Below windows (recommended)"),
-    ("top", "Above windows"),
+    Choice {
+        id: "background",
+        label: "Wallpaper (lowest)",
+    },
+    Choice {
+        id: "bottom",
+        label: "Below windows (recommended)",
+    },
+    Choice {
+        id: "top",
+        label: "Above windows",
+    },
 ];
 
 pub const GAUGES: Choices = &[
-    ("cpu", "CPU"),
-    ("ram", "RAM"),
-    ("gpu", "GPU"),
-    ("net", "Network"),
+    Choice {
+        id: "cpu",
+        label: "CPU",
+    },
+    Choice {
+        id: "ram",
+        label: "RAM",
+    },
+    Choice {
+        id: "gpu",
+        label: "GPU",
+    },
+    Choice {
+        id: "net",
+        label: "Network",
+    },
 ];
 
 /// A color preset; `accents` is `None` for `custom`, which touches no color.
@@ -668,7 +890,7 @@ mod tests {
             Kind::Choice(choices) => {
                 let d = default.as_str().unwrap_or("");
                 assert!(
-                    choices.iter().any(|(k, _)| *k == d),
+                    choices.iter().any(|c| c.id == d),
                     "{context}: default {d:?} missing from the choices"
                 );
             }
@@ -803,7 +1025,7 @@ mod tests {
             }
         }
         for choices in all {
-            let mut keys: Vec<&str> = choices.iter().map(|c| c.0).collect();
+            let mut keys: Vec<&str> = choices.iter().map(|c| c.id).collect();
             keys.sort_unstable();
             let n = keys.len();
             keys.dedup();

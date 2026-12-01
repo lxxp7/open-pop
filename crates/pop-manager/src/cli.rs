@@ -447,7 +447,7 @@ fn run_action(
         |probe| {
             let planned = plan_command(probe, m, opts, cmd);
             let needed = match &planned {
-                Ok((plans, _, _)) if !opts.dry_run => release_bins(probe, m, plans),
+                Ok(Planned { plans, .. }) if !opts.dry_run => release_bins(probe, m, plans),
                 _ => Vec::new(),
             };
             (planned, needed)
@@ -550,7 +550,11 @@ pub fn plan_command(
                 plan.notes
                     .push("v2 not installable here: falling back to v1".into());
             }
-            Ok((vec![plan], Vec::new(), Vec::new()))
+            Ok(Planned {
+                plans: vec![plan],
+                skipped: Vec::new(),
+                errors: Vec::new(),
+            })
         }
         Command::Update(name) => {
             let only = name.as_deref().map(|n| find(m, n)).transpose()?;
@@ -565,14 +569,22 @@ pub fn plan_command(
                 plans.retain(|p| p.gen == g);
                 skipped.retain(|s| s.gen == g);
             }
-            Ok((plans, skipped, errors))
+            Ok(Planned {
+                plans,
+                skipped,
+                errors,
+            })
         }
         Command::Remove(name) => {
             let (tool, forced) = find(m, name)?;
             let plans = probe
                 .plan_remove(m, tool, wanted_gen(opts, forced)?, opts.all)
                 .map_err(|e| e.0)?;
-            Ok((plans, Vec::new(), Vec::new()))
+            Ok(Planned {
+                plans,
+                skipped: Vec::new(),
+                errors: Vec::new(),
+            })
         }
         Command::Switch(name, g) => {
             let (tool, forced) = find(m, name)?;
@@ -582,20 +594,28 @@ pub fn plan_command(
                     forced.unwrap_or(*g)
                 ));
             }
-            Ok((
-                vec![probe.plan_switch(tool, *g).map_err(|e| e.0)?],
-                Vec::new(),
-                Vec::new(),
-            ))
+            Ok(Planned {
+                plans: vec![probe.plan_switch(tool, *g).map_err(|e| e.0)?],
+                skipped: Vec::new(),
+                errors: Vec::new(),
+            })
         }
         _ => Err("this command does not produce a plan".into()),
     }
 }
 
-pub type Planned = (Vec<Plan>, Vec<Skipped>, Vec<String>);
+pub struct Planned {
+    plans: Vec<Plan>,
+    skipped: Vec<Skipped>,
+    errors: Vec<String>,
+}
 
 fn act(ctx: &Ctx, opts: &Opts, io: &mut Io, planned: Result<Planned, String>) -> i32 {
-    let (plans, skipped, errors) = match planned {
+    let Planned {
+        plans,
+        skipped,
+        errors,
+    } = match planned {
         Ok(p) => p,
         Err(e) if opts.json => return emit_json(io, opts, Vec::new(), Vec::new(), vec![e]),
         Err(e) => return io.fail(&e),

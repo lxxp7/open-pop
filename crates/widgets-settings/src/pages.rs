@@ -106,8 +106,10 @@ fn control(ctx: &Rc<Ctx>, base: &Base, field: &Field) -> gtk::Widget {
             .upcast()
         }
         Kind::Choice(choices) => {
-            let labels: Vec<(&str, String)> =
-                choices.iter().map(|(k, l)| (*k, l.to_string())).collect();
+            let labels: Vec<(&str, String)> = choices
+                .iter()
+                .map(|c| (c.id, c.label.to_string()))
+                .collect();
             let options: Vec<(&str, &str)> = labels.iter().map(|(k, l)| (*k, l.as_str())).collect();
             let set = setter(ctx, path);
             let active = value
@@ -357,11 +359,11 @@ fn gauge_set(ctx: &Rc<Ctx>, path: Vec<String>, value: Option<Value>) -> gtk::Wid
     let buttons: Rc<Vec<(String, gtk::ToggleButton)>> = Rc::new(
         spec::GAUGES
             .iter()
-            .map(|(key, label)| {
-                let b = gtk::ToggleButton::with_label(label);
-                b.set_active(shown.iter().any(|s| s == key));
+            .map(|c| {
+                let b = gtk::ToggleButton::with_label(c.label);
+                b.set_active(shown.iter().any(|s| s == c.id));
                 row.append(&b);
-                (key.to_string(), b)
+                (c.id.to_string(), b)
             })
             .collect(),
     );
@@ -770,7 +772,7 @@ fn general(ctx: &Rc<Ctx>) -> gtk::Box {
     titled_row(&display, "Screen", None, &monitor);
     let layer_labels: Vec<(&str, String)> = spec::LAYERS
         .iter()
-        .map(|(k, l)| (*k, l.to_string()))
+        .map(|c| (c.id, c.label.to_string()))
         .collect();
     let layer_options: Vec<(&str, &str)> =
         layer_labels.iter().map(|(k, l)| (*k, l.as_str())).collect();

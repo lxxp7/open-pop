@@ -195,7 +195,11 @@ pub fn button_row() -> gtk::Box {
     row
 }
 
-type DialogButton = (String, Option<&'static str>, Option<Box<dyn Fn()>>);
+struct DialogButton {
+    label: String,
+    class: Option<&'static str>,
+    action: Option<Box<dyn Fn()>>,
+}
 
 /// Non-modal message box (replaces `gtk::AlertDialog`, which the theme
 /// does not reach): title, optional detail, then buttons. Each button is
@@ -235,7 +239,15 @@ fn message_dialog(
     let row = button_row();
     row.set_margin_top(10);
     let mut default_btn = None;
-    for (i, (label, class, action)) in buttons.into_iter().enumerate() {
+    for (
+        i,
+        DialogButton {
+            label,
+            class,
+            action,
+        },
+    ) in buttons.into_iter().enumerate()
+    {
         let b = gtk::Button::with_label(&label);
         if let Some(class) = class {
             b.add_css_class(class);
@@ -335,12 +347,16 @@ fn ask_with<F: Fn() + 'static>(parent: &impl IsA<gtk::Window>, body: &str, on_ye
         "Confirmation",
         Some(body),
         vec![
-            (CANCEL.to_string(), None, None),
-            (
-                CONFIRM.to_string(),
-                Some("suggested-action"),
-                Some(Box::new(on_yes)),
-            ),
+            DialogButton {
+                label: CANCEL.to_string(),
+                class: None,
+                action: None,
+            },
+            DialogButton {
+                label: CONFIRM.to_string(),
+                class: Some("suggested-action"),
+                action: Some(Box::new(on_yes)),
+            },
         ],
         0,
         bound,
@@ -365,12 +381,16 @@ pub fn confirm<F: Fn() + 'static>(parent: &impl IsA<gtk::Window>, c: &Confirmati
         c.heading,
         Some(c.body),
         vec![
-            (c.cancel.to_string(), None, None),
-            (
-                c.yes.to_string(),
-                c.kind.css_class(),
-                Some(Box::new(on_yes)),
-            ),
+            DialogButton {
+                label: c.cancel.to_string(),
+                class: None,
+                action: None,
+            },
+            DialogButton {
+                label: c.yes.to_string(),
+                class: c.kind.css_class(),
+                action: Some(Box::new(on_yes)),
+            },
         ],
         0,
         false,
@@ -382,7 +402,11 @@ pub fn error(parent: &impl IsA<gtk::Window>, msg: &str) {
         parent,
         "Error",
         Some(msg),
-        vec![(CLOSE.to_string(), Some("suggested-action"), None)],
+        vec![DialogButton {
+            label: CLOSE.to_string(),
+            class: Some("suggested-action"),
+            action: None,
+        }],
         0,
         false,
     );
@@ -394,7 +418,11 @@ pub fn info(parent: &impl IsA<gtk::Window>, msg: &str) {
         parent,
         msg,
         None,
-        vec![(CLOSE.to_string(), Some("suggested-action"), None)],
+        vec![DialogButton {
+            label: CLOSE.to_string(),
+            class: Some("suggested-action"),
+            action: None,
+        }],
         0,
         false,
     );

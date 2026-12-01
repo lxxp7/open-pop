@@ -249,14 +249,23 @@ fn is_replaceable(b: &Binding) -> bool {
 }
 
 /// Comparable form of an entry: `(modifiers, key, action)`.
-type Signature = (Vec<String>, Option<String>, String);
+#[derive(PartialEq)]
+struct Signature {
+    modifiers: Vec<String>,
+    key: Option<String>,
+    action: String,
+}
 
 fn others(text: &str) -> Option<Vec<Signature>> {
     let (list, _) = scan_bindings(text)?;
     Some(
         list.into_iter()
             .filter(|b| !b.is_super_space())
-            .map(|b| (b.modifiers, b.key, b.action))
+            .map(|b| Signature {
+                modifiers: b.modifiers,
+                key: b.key,
+                action: b.action,
+            })
             .collect(),
     )
 }

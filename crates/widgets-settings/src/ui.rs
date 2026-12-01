@@ -365,7 +365,11 @@ impl Ctx {
     }
 }
 
-type MenuItem = (&'static str, fn(&Rc<Ctx>), bool);
+struct MenuItem {
+    label: &'static str,
+    action: fn(&Rc<Ctx>),
+    destructive: bool,
+}
 
 const NAV_CSS: &str = "
 list.wset-nav { background: transparent; }
@@ -539,11 +543,28 @@ impl Ctx {
         let pop = gtk::Popover::new();
         let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
         let items: [MenuItem; 3] = [
-            ("Restart the widgets", Ctx::restart_daemon, false),
-            ("Reset all settings", Ctx::reset, false),
-            ("Uninstall everything…", Ctx::uninstall, true),
+            MenuItem {
+                label: "Restart the widgets",
+                action: Ctx::restart_daemon,
+                destructive: false,
+            },
+            MenuItem {
+                label: "Reset all settings",
+                action: Ctx::reset,
+                destructive: false,
+            },
+            MenuItem {
+                label: "Uninstall everything…",
+                action: Ctx::uninstall,
+                destructive: true,
+            },
         ];
-        for (label, action, destructive) in items {
+        for MenuItem {
+            label,
+            action,
+            destructive,
+        } in items
+        {
             let btn = gtk::Button::with_label(label);
             btn.add_css_class("flat");
             if destructive {
