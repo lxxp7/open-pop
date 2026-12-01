@@ -68,7 +68,6 @@ struct Host {
     configured: bool,
     placed_exact: bool,
     input_region_set: bool,
-    frame: u64,
     next_draw: Instant,
     hz: u32,
     pixmap: Option<Pixmap>,
@@ -324,7 +323,6 @@ impl App {
                 continue;
             }
             host.idle_ticks = 0;
-            host.frame += 1;
             host.drawn_once = true;
             draw_host(pool, text, host, *shm_format, *swap_rb);
         }
@@ -415,7 +413,6 @@ impl App {
             configured: false,
             placed_exact,
             input_region_set: false,
-            frame: 0,
             next_draw: Instant::now(),
             pixmap: None,
             drawn_once: false,
@@ -500,10 +497,7 @@ fn draw_host(
 
     let t1 = prof.then(Instant::now);
     let damage = {
-        let mut ctx = DrawCtx {
-            text,
-            frame: host.frame,
-        };
+        let mut ctx = DrawCtx { text };
         host.widget.draw(pm, w, h, &mut ctx)
     };
     let t2 = prof.then(Instant::now);

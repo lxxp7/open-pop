@@ -296,53 +296,6 @@ impl TextEngine {
         self.draw_line(pm, &line, x, y, col, alpha);
         (line.width, line.height)
     }
-
-    #[allow(dead_code)]
-    pub fn font_system(&mut self) -> &mut FontSystem {
-        &mut self.fs
-    }
-
-    #[allow(dead_code)]
-    pub fn draw_buffer(
-        &mut self,
-        pm: &mut Pixmap,
-        buffer: &cosmic_text::Buffer,
-        x: f32,
-        y: f32,
-        col: Rgb,
-        alpha: f32,
-    ) {
-        let (r, g, b) = (
-            (col[0].clamp(0.0, 1.0) * 255.0) as u8,
-            (col[1].clamp(0.0, 1.0) * 255.0) as u8,
-            (col[2].clamp(0.0, 1.0) * 255.0) as u8,
-        );
-        let base = cosmic_text::Color::rgba(r, g, b, 255);
-        let w = pm.width() as i32;
-        let h = pm.height() as i32;
-        let px = pm.pixels_mut();
-        let fs = &mut self.fs;
-        let cache = &mut self.cache;
-
-        for run in buffer.layout_runs() {
-            for glyph in run.glyphs.iter() {
-                let phys = glyph.physical((x, y + run.line_y), 1.0);
-                let color = glyph.color_opt.unwrap_or(base);
-                cache.with_pixels(fs, phys.cache_key, color, |gx, gy, c| {
-                    let ax = phys.x + gx;
-                    let ay = phys.y + gy;
-                    if ax < 0 || ay < 0 || ax >= w || ay >= h {
-                        return;
-                    }
-                    let a = c.a() as f32 / 255.0 * alpha;
-                    if a <= 0.001 {
-                        return;
-                    }
-                    blend(&mut px[(ay * w + ax) as usize], c.r(), c.g(), c.b(), a);
-                });
-            }
-        }
-    }
 }
 
 #[inline]

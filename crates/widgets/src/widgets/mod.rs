@@ -39,8 +39,6 @@ impl Shared {
 
 pub struct DrawCtx<'a> {
     pub text: &'a mut TextEngine,
-    #[allow(dead_code)]
-    pub frame: u64,
 }
 
 /// Surface rectangle actually modified (pixel coordinates). `None` means

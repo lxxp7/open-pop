@@ -88,16 +88,6 @@ pub fn hex(s: &str) -> Rgb {
     hex_rgb(Some(&Value::String(s.to_string())), [1.0, 1.0, 1.0])
 }
 
-#[allow(dead_code)]
-pub fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
-    let t = t.clamp(0.0, 1.0);
-    [
-        a[0] + (b[0] - a[0]) * t,
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-    ]
-}
-
 #[derive(Clone, Debug)]
 pub struct Style {
     app: Map<String, Value>,
@@ -219,15 +209,6 @@ impl Style {
             weight,
             upper,
             tracking,
-        }
-    }
-
-    #[allow(dead_code)]
-    pub fn family_for(&self, name: &str) -> String {
-        if DISPLAY_ROLES.contains(&name) {
-            self.get_str("font_display", "Fira Sans")
-        } else {
-            self.get_str("font_text", "Fira Sans")
         }
     }
 }

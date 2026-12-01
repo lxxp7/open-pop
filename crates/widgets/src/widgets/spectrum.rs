@@ -1179,10 +1179,7 @@ mod tests {
             if !sp.incremental() {
                 pm.fill(tiny_skia::Color::TRANSPARENT);
             }
-            let mut ctx = DrawCtx {
-                text: &mut text,
-                frame: f,
-            };
+            let mut ctx = DrawCtx { text: &mut text };
             sp.draw(&mut pm, w, h, &mut ctx);
         }
         if let Ok(dir) = std::env::var("CW_DUMP_DIR") {
@@ -1277,10 +1274,7 @@ mod tests {
         let mut text = crate::text::TextEngine::new();
         let mut pm = Pixmap::new(w, h).unwrap();
         audio.set_test_levels(&test_levels(bands, 0.4), 0.5);
-        let mut ctx = DrawCtx {
-            text: &mut text,
-            frame: 0,
-        };
+        let mut ctx = DrawCtx { text: &mut text };
         sp.draw(&mut pm, w, h, &mut ctx);
         pm
     }
@@ -1309,10 +1303,7 @@ mod tests {
         for f in 0..n {
             audio.set_test_levels(&test_levels(76, f as f32 * 0.3), 0.5);
             pm.fill(tiny_skia::Color::TRANSPARENT);
-            let mut ctx = DrawCtx {
-                text: &mut text,
-                frame: f,
-            };
+            let mut ctx = DrawCtx { text: &mut text };
             sp.draw(&mut pm, w, h, &mut ctx);
         }
         eprintln!(
