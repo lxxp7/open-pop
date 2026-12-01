@@ -2,9 +2,8 @@
 //! the settings ("Launch" button).
 
 use std::ffi::OsStr;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command};
 
 /// Virtual keyboard binary of the suite (`crates/osk`). It is not called
 /// `cosmic-osk`: COSMIC already ships a package of that name (`/usr/bin/cosmic-osk`).
@@ -68,14 +67,9 @@ pub fn spawn_with(cmd: &str, configure: impl FnOnce(&mut Command)) -> std::io::R
         .split_first()
         .ok_or_else(|| std::io::Error::other("empty command"))?;
     let mut command = Command::new(program);
-    command
-        .args(rest)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0);
+    command.args(rest);
     configure(&mut command);
-    command.spawn()
+    common::process::spawn_detached(&mut command)
 }
 
 #[cfg(test)]

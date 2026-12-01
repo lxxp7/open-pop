@@ -1,7 +1,6 @@
 //! D-Bus: `com.github.poposk` service on the daemon side (Show / Hide / Toggle / Quit, `Visible` property) and client used by the command line. The bus name also serves as the single-instance lock.
 
-use std::os::unix::process::CommandExt;
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -80,13 +79,7 @@ pub fn start_daemon() -> Result<(), String> {
         return Ok(());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    Command::new(exe)
-        .arg("daemon")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn()
+    common::process::spawn_detached(Command::new(exe).arg("daemon"))
         .map_err(|e| format!("cannot launch the daemon: {e}"))?;
     let deadline = Instant::now() + Duration::from_secs(5);
     while Instant::now() < deadline {

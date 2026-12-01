@@ -2,7 +2,8 @@
 //! a chatty child cannot block on a full pipe. No panic on I/O errors.
 
 use std::io::{self, Read};
-use std::process::{Command, Stdio};
+use std::os::unix::process::CommandExt;
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone)]
@@ -33,6 +34,17 @@ impl Output {
         }
         "failed".to_string()
     }
+}
+
+/// Spawns `command` with stdin/stdout/stderr on `/dev/null` and in its own process group, so a
+/// terminal signal aimed at the caller's group does not reach it. The child is not waited on.
+pub fn spawn_detached(command: &mut Command) -> io::Result<Child> {
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .spawn()
 }
 
 /// `stdin` is closed. An error is only returned if the process could not
@@ -97,6 +109,13 @@ pub fn run(program: &str, args: &[&str], timeout: Duration) -> io::Result<Output
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spawn_detached_has_null_stdio_and_exits() {
+        let mut child = spawn_detached(Command::new("sh").args(["-c", "exit 3"])).unwrap();
+        assert!(child.stdin.is_none() && child.stdout.is_none() && child.stderr.is_none());
+        assert_eq!(child.wait().unwrap().code(), Some(3));
+    }
 
     #[test]
     fn captures_stdout_and_code() {
