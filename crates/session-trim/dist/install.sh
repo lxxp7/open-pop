@@ -23,45 +23,20 @@
 set -euo pipefail
 
 DIST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CRATE_DIR="$(cd "$DIST_DIR/.." && pwd)"
-REPO_DIR="$(cd "$CRATE_DIR/../.." && pwd)"
+# shellcheck source=../../../scripts/lib/install-common.sh
+source "$DIST_DIR/../../../scripts/lib/install-common.sh"
 
 BIN="cosmic-resources"
 APP_ID="com.github.cosmicresources.rs"
 INSTALL_DIR_NAME="cosmic-resources-rs"
 SHIM_MARKER="# session-trim shim"
 
-# Single layout: ~/pop-tools/apps/<tool key> (base: $POP_TOOLS_HOME).
 TOOL_KEY="session-trim"
-POP_TOOLS_HOME="${POP_TOOLS_HOME:-$HOME/pop-tools}"
-case "$POP_TOOLS_HOME" in
-  /?*) ;;
-  *) echo "!! POP_TOOLS_HOME must be an absolute path: $POP_TOOLS_HOME" >&2; exit 1 ;;
-esac
 APP_DIR="$POP_TOOLS_HOME/apps/$TOOL_KEY"
 # Old location (before ~/pop-tools): reported at install, cleaned at uninstall.
 LEGACY_DIR="$HOME/.local/share/$INSTALL_DIR_NAME"
 BIN_DIR="$HOME/.local/bin"
 DESKTOP_DIR="$HOME/.local/share/applications"
-
-arch="$(uname -m)"
-
-say()  { printf '==> %s\n' "$*"; }
-warn() { printf '!! %s\n' "$*" >&2; }
-die()  { warn "$*"; exit 1; }
-# Value of an Exec=/ExecStart= field: quoted if the path has spaces.
-q()    { case "$1" in *[[:space:]]*) printf '"%s"' "$1" ;; *) printf '%s' "$1" ;; esac; }
-
-tool_version() {
-  local cargo="$CRATE_DIR/Cargo.toml" v=""
-  if [[ -f "$cargo" ]]; then
-    v="$(sed -n '/^\[package\]/,/^\[/{ s/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p }' "$cargo" | head -n1)"
-  fi
-  if [[ -z "$v" && -n "${1:-}" && -x "${1:-}" ]]; then
-    v="$("$1" --version 2>/dev/null | awk 'NF{print $NF; exit}')"
-  fi
-  printf '%s' "$v"
-}
 
 locate_binary() {
   if [[ -n "${RESOURCES_BIN:-}" ]]; then
