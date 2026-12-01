@@ -226,12 +226,12 @@ pub fn build(
 ) -> Option<Box<dyn Widget>> {
     let base = Base::new(wcfg, appearance);
     match name {
-        "clock" => Some(Box::new(clock::Clock::new(base))),
-        "gauges" => Some(Box::new(gauges::Gauges::new(base, shared))),
-        "spectrum" => Some(Box::new(spectrum::Spectrum::new(base, shared))),
-        "nowplaying" => Some(Box::new(nowplaying::NowPlaying::new(base, shared))),
-        "weather" => Some(Box::new(weather::Weather::new(base))),
-        "notes" => Some(Box::new(notes::Notes::new(base))),
+        crate::config::CLOCK => Some(Box::new(clock::Clock::new(base))),
+        crate::config::GAUGES => Some(Box::new(gauges::Gauges::new(base, shared))),
+        crate::config::SPECTRUM => Some(Box::new(spectrum::Spectrum::new(base, shared))),
+        crate::config::NOWPLAYING => Some(Box::new(nowplaying::NowPlaying::new(base, shared))),
+        crate::config::WEATHER => Some(Box::new(weather::Weather::new(base))),
+        crate::config::NOTES => Some(Box::new(notes::Notes::new(base))),
         _ => None,
     }
 }

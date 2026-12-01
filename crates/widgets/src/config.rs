@@ -8,14 +8,14 @@ pub const SCHEMA_VERSION: i64 = 3;
 pub const ACCENT: &str = "#7ACBF5";
 pub const ACCENT2: &str = "#B78AF5";
 
-pub const ORDER: [&str; 6] = [
-    "spectrum",
-    "clock",
-    "gauges",
-    "nowplaying",
-    "weather",
-    "notes",
-];
+pub const SPECTRUM: &str = "spectrum";
+pub const CLOCK: &str = "clock";
+pub const GAUGES: &str = "gauges";
+pub const NOWPLAYING: &str = "nowplaying";
+pub const WEATHER: &str = "weather";
+pub const NOTES: &str = "notes";
+
+pub const ORDER: [&str; 6] = [SPECTRUM, CLOCK, GAUGES, NOWPLAYING, WEATHER, NOTES];
 
 pub fn config_dir() -> PathBuf {
     common::xdg::config_dir("cosmic-widgets")

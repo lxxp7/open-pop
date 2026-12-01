@@ -6,7 +6,7 @@ use smithay_client_toolkit::shell::wlr_layer::{Anchor, Layer};
 
 pub fn signature(name: &str, wcfg: &Value, glob: &Value, appearance: &Value) -> String {
     let mut clone = wcfg.clone();
-    if name == "notes" {
+    if name == crate::config::NOTES {
         if let Some(obj) = clone.as_object_mut() {
             obj.remove("text");
         }
