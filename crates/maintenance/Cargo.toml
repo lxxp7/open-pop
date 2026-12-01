@@ -1,0 +1,19 @@
+[package]
+name = "cosmic-maintenance"
+# Explicit version (source of truth of the VERSION marker).
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Maintenance: disk cleanup (cache, logs, orphans, trash) for COSMIC / Pop!_OS, in GTK4-rs."
+
+[[bin]]
+name = "cosmic-maintenance"
+path = "src/main.rs"
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+pop-tools-ui = { path = "../ui-common" }
+async-channel = "2"
+# `gtk4-rs` is imported under the name `gtk`. GTK 4.12 floor (Pop!_OS 24.04: 4.14).
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }

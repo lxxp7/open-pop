@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Maintenance (Rust)
+Comment=Disk cleanup: cache, logs, orphaned packages
+Exec=__EXEC__
+Icon=drive-harddisk-symbolic
+Terminal=false
+StartupNotify=true
+Categories=System;Settings;
+Keywords=clean;cleanup;disk;cache;space;

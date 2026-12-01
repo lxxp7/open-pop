@@ -1,0 +1,18 @@
+[package]
+name = "pop-tools-common"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Shared base of the Pop!_OS / COSMIC v2 tools: atomic JSON config, XDG, subprocesses."
+
+[lib]
+name = "common"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

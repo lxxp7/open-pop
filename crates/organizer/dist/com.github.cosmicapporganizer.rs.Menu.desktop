@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=System menu
+Comment=Keyboard-driven menu: applications, packages, updates, settings, session
+Exec=__EXEC_MENU__
+Icon=view-list-symbolic
+Terminal=false
+StartupNotify=false
+Categories=Utility;System;
+Keywords=menu;omarchy;launcher;update;install;settings;power;

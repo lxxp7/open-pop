@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Update Center (Rust)
+Comment=System (APT) and application (Flatpak) updates
+Exec=__EXEC__
+Icon=software-update-available-symbolic
+Terminal=false
+StartupNotify=true
+Categories=System;Settings;
+Keywords=update;upgrade;apt;flatpak;

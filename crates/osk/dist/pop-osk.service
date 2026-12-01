@@ -1,0 +1,15 @@
+[Unit]
+Description=Touch on-screen keyboard (pop-osk): appears on text fields
+Documentation=https://github.com/OWNER/open-pop
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=__EXECSTART__ daemon
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

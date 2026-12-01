@@ -1,0 +1,15 @@
+[Unit]
+Description=Automatic screen rotation (COSMIC tablet mode, Rust version)
+Documentation=https://github.com/OWNER/open-pop
+After=graphical-session.target
+PartOf=graphical-session.target
+Conflicts=cosmic-tablet-mode.service
+
+[Service]
+Type=simple
+ExecStart=__EXECSTART__
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

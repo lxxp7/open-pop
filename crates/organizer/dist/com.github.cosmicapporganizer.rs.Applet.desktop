@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Application Organizer
+Comment=Internal target: opens the organizer in applet mode (top bar / shortcut)
+Exec=__EXEC_APPLET__
+Icon=view-app-grid-symbolic
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+Categories=Utility;

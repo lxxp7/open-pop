@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Widgets Settings (Rust)
+Comment=Placement, style and colors of the desktop widgets
+Exec=__EXEC__
+Icon=preferences-desktop-wallpaper
+Terminal=false
+StartupNotify=true
+Categories=Settings;DesktopSettings;
+Keywords=widget;desktop;desklet;spectrum;audio;clock;settings;

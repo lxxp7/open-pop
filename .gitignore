@@ -1,0 +1,4 @@
+
+# Rust / Cargo (v2) — Cargo.lock est suivi (binaires).
+/target/
+crates/*/dist/bin/

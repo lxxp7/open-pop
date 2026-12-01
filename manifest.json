@@ -1,0 +1,167 @@
+{
+  "schema_version": 2,
+  "tools": [
+    {
+      "key": "organizer",
+      "category": "apps",
+      "name": "Application Organizer",
+      "description": "Grid with pages and folders, uninstall, .deb install, system updates.",
+      "rust": {
+        "key": "organizer-rs",
+        "crate": "crates/organizer",
+        "bin": "cosmic-app-organizer",
+        "bin_env": "ORGANIZER_BIN",
+        "install_dir": "cosmic-app-organizer-rs",
+        "desktop_prefix": "com.github.cosmicapporganizer.rs",
+        "services": [],
+        "conflicts": {
+          "services": []
+        }
+      }
+    },
+    {
+      "key": "tablet-mode",
+      "category": "apps",
+      "name": "Tablet Mode",
+      "description": "Automatic screen rotation from the accelerometer, settings and bar button. Convertible PCs only.",
+      "rust": {
+        "key": "tablet-mode-rs",
+        "crate": "crates/tabletd",
+        "bin": "cosmic-tabletd",
+        "extra_bins": [
+          "cosmic-tablet-settings"
+        ],
+        "bin_env": "TABLETD_BIN",
+        "install_dir": "cosmic-tablet-mode-rs",
+        "desktop_prefix": "com.github.cosmictabletmode.rs",
+        "services": [
+          "cosmic-tablet-mode-rs.service"
+        ],
+        "conflicts": {
+          "services": []
+        }
+      }
+    },
+    {
+      "key": "update-center",
+      "category": "apps",
+      "name": "Update Center",
+      "description": "APT and Flatpak in a single window, with periodic notification.",
+      "rust": {
+        "key": "update-center-rs",
+        "crate": "crates/update-center",
+        "bin": "cosmic-update-center",
+        "bin_env": "UPDATECENTER_BIN",
+        "install_dir": "cosmic-update-center-rs",
+        "desktop_prefix": "com.github.cosmicupdatecenter.rs",
+        "services": [
+          "cosmic-update-center-rs.timer",
+          "cosmic-update-center-rs.service"
+        ],
+        "conflicts": {
+          "services": []
+        }
+      }
+    },
+    {
+      "key": "maintenance",
+      "category": "apps",
+      "name": "Maintenance",
+      "description": "Disk cleanup: cache, logs, orphaned packages, trash.",
+      "rust": {
+        "key": "maintenance-rs",
+        "crate": "crates/maintenance",
+        "bin": "cosmic-maintenance",
+        "bin_env": "MAINTENANCE_BIN",
+        "install_dir": "cosmic-maintenance-rs",
+        "desktop_prefix": "com.github.cosmicmaintenance.rs",
+        "services": [],
+        "conflicts": {
+          "services": []
+        }
+      }
+    },
+    {
+      "key": "widgets",
+      "category": "apps",
+      "name": "Desktop Widgets",
+      "description": "Reactive audio spectrum, clock, system gauges, now playing, weather and sticky notes on the wallpaper, with their settings.",
+      "rust": {
+        "key": "widgets-rs",
+        "crate": "crates/widgets",
+        "bin": "cosmic-widgets",
+        "extra_bins": [
+          "cosmic-widgets-settings"
+        ],
+        "bin_env": "WIDGETS_BIN",
+        "install_dir": "cosmic-widgets-rs",
+        "desktop_prefix": "com.github.cosmicwidgets.rs",
+        "services": [
+          "cosmic-widgets-rs.service"
+        ],
+        "conflicts": {
+          "services": []
+        }
+      }
+    },
+    {
+      "key": "osk",
+      "category": "apps",
+      "name": "On-screen Keyboard",
+      "description": "Touch keyboard: opens on text fields (tablet mode) or from a bar button. AZERTY/QWERTY, symbols, numpad, emoji.",
+      "rust": {
+        "key": "osk-rs",
+        "crate": "crates/osk",
+        "bin": "pop-osk",
+        "bin_env": "OSK_BIN",
+        "install_dir": "pop-osk-rs",
+        "desktop_prefix": "com.github.poposk",
+        "services": [
+          "pop-osk.service"
+        ],
+        "conflicts": {
+          "services": []
+        }
+      }
+    },
+    {
+      "key": "session-trim",
+      "category": "apps",
+      "name": "Resource Optimizer",
+      "description": "See where memory goes and reclaim it: COSMIC components, services, shutdown after inactivity.",
+      "rust": {
+        "key": "session-trim-rs",
+        "crate": "crates/session-trim",
+        "bin": "cosmic-resources",
+        "bin_env": "RESOURCES_BIN",
+        "install_dir": "cosmic-resources-rs",
+        "desktop_prefix": "com.github.cosmicresources.rs",
+        "services": [],
+        "conflicts": {
+          "services": []
+        }
+      }
+    },
+    {
+      "key": "pop-manager",
+      "category": "apps",
+      "name": "Pop Manager",
+      "description": "Installs, updates and removes the tools of this collection.",
+      "rust": {
+        "key": "pop-manager-rs",
+        "crate": "crates/pop-manager",
+        "bin": "cosmic-pop-manager-gui",
+        "extra_bins": [
+          "cosmic-pop-manager"
+        ],
+        "bin_env": "POPMANAGER_BIN",
+        "install_dir": "pop-manager-rs",
+        "desktop_prefix": "com.github.popmanager.rs",
+        "services": [],
+        "conflicts": {
+          "services": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Widgets (Rust)
+Comment=Audio spectrum, clock, gauges and sticky notes on the wallpaper
+Exec=__EXEC__
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=widget;desktop;desklet;spectrum;audio;clock;
+StartupNotify=false

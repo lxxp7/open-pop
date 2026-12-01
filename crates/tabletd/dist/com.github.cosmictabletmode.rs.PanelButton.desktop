@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Tablet Mode (button, Rust)
+Comment=Top bar button opening the tablet mode control (Rust version)
+Exec=cosmic-panel-button com.github.cosmictabletmode.rs
+Icon=display-symbolic
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+Categories=COSMIC;
+Keywords=COSMIC;Applet;Tablet;Rotation;
+X-CosmicApplet=true
+X-OverflowPriority=10

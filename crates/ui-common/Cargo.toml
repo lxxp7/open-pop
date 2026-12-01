@@ -1,0 +1,23 @@
+[package]
+name = "pop-tools-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Shared GTK4 front-end of the Pop!_OS / COSMIC tools: themes, CSS, dialogs, settings."
+
+[lib]
+name = "pop_tools_ui"
+path = "src/lib.rs"
+
+[features]
+default = []
+# Test utilities (WCAG contrast computation, evaluation scenes) for the
+# tests of applications that add their own CSS templates.
+testkit = []
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+serde_json = { workspace = true }
+async-channel = "2"
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }

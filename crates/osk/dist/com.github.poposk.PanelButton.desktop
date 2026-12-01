@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=On-screen keyboard (button)
+Comment=Top bar button that opens or closes the on-screen keyboard (pop-osk)
+Exec=cosmic-panel-button com.github.poposk
+Icon=input-keyboard-symbolic
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+Categories=COSMIC;
+Keywords=COSMIC;Applet;Keyboard;OSK;
+X-CosmicApplet=true
+X-OverflowPriority=10

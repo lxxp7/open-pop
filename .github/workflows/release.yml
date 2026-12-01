@@ -1,0 +1,97 @@
+name: Release (Rust binaries)
+
+# On a `v*` tag: builds in release mode the binaries declared in
+# manifest.json (+ cosmic-pop-manager), computes their SHA-256 checksum and
+# publishes everything on the GitHub release of the tag.
+#
+# Asset names: <binary>-x86_64 (e.g. cosmic-tabletd-x86_64), VERSIONS and
+# SHA256SUMS (`sha256sum` format), produced by scripts/make-release.sh: this is what
+# cosmic-pop-manager (crates/pop-manager/src/release.rs) downloads with `gh` and verifies before installing.
+# The tag must equal v<VERSION>.
+#
+# Publish by hand with scripts/make-release.sh --publish OR push a tag here:
+# do not do both for the same tag.
+#
+# aarch64: ABSENT, untested. Cross-compiling GTK4 applications
+# (aarch64 -dev libraries + cross pkg-config) has no proven action to
+# rely on here. A lead to test rather than assume: a job identical to
+# `build` on a native `ubuntu-24.04-arm` runner (availability for a private
+# repository to be confirmed), producing the `<binary>-aarch64` assets.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  build-x86_64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libgtk-4-dev libwayland-dev libxkbcommon-dev \
+            libfontconfig1-dev libfreetype-dev
+
+      - name: Stable Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-release-${{ hashFiles('Cargo.lock') }}
+
+      - name: Manager tests (manifest, installers, CLI)
+        run: cargo test --locked -p cosmic-pop-manager
+
+      - name: Build (release)
+        run: cargo build --release --locked --workspace
+
+      - name: Assets, VERSIONS and SHA-256 checksums (scripts/make-release.sh)
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF_NAME}" = "v$(tr -d '[:space:]' < VERSION)" \
+            || { echo "tag ${GITHUB_REF_NAME} does not match VERSION" >&2; exit 1; }
+          bash scripts/make-release.sh --skip-build --out dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build-x86_64
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Verify the checksums before publishing
+        run: cd dist && sha256sum -c SHA256SUMS
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes

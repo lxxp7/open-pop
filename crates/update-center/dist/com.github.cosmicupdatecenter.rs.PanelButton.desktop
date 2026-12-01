@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Update Center (button, Rust)
+Comment=Top bar button opening the update center (Rust version)
+Exec=cosmic-panel-button com.github.cosmicupdatecenter.rs
+Icon=software-update-available-symbolic
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+Categories=COSMIC;
+Keywords=COSMIC;Applet;Update;
+X-CosmicApplet=true
+X-OverflowPriority=10

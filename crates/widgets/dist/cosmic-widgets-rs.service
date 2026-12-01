@@ -1,0 +1,14 @@
+[Unit]
+Description=COSMIC desktop widgets (audio spectrum, clock, gauges)
+Documentation=https://github.com/OWNER/open-pop
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=__EXECSTART__
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

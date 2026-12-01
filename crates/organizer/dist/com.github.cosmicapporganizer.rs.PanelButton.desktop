@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Application Organizer (button)
+Comment=Top bar button that opens the application organizer
+Exec=cosmic-panel-button com.github.cosmicapporganizer.rs.Applet
+Icon=view-app-grid-symbolic
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+Categories=COSMIC;
+Keywords=COSMIC;Applet;App;Library;Grid;
+X-CosmicApplet=true
+X-OverflowPriority=10

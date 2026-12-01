@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Pop Manager (Rust)
+Comment=Install, update and remove the Pop!_OS tools (Rust version)
+Exec=__EXEC__
+Icon=system-software-install-symbolic
+Terminal=false
+StartupNotify=true
+Categories=System;Settings;
+Keywords=manager;update;install;tools;

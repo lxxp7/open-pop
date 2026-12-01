@@ -1,0 +1,8 @@
+[Unit]
+Description=APT + Flatpak update check (Rust version)
+Documentation=https://github.com/OWNER/open-pop
+Conflicts=cosmic-update-center.service
+
+[Service]
+Type=oneshot
+ExecStart=__EXECSTART__ check

@@ -1,0 +1,23 @@
+[package]
+name = "cosmic-tablet-settings"
+# Explicit version: tabletd's `dist/install.sh` (which also installs this binary)
+# reads it for the VERSION marker. Bump together with crates/tabletd.
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Tablet mode settings (rotation, virtual keyboard) for COSMIC / Pop!_OS, in GTK4-rs; same settings as the cosmic-tabletd daemon."
+
+[[bin]]
+name = "cosmic-tablet-settings"
+path = "src/main.rs"
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+tabletd = { package = "cosmic-tabletd", path = "../tabletd" }
+pop-tools-ui = { path = "../ui-common" }
+async-channel = "2"
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }
+
+[dev-dependencies]
+tempfile = "3"

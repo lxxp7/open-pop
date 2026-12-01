@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=On-screen keyboard
+Comment=Touch keyboard that opens on text fields or on demand (pop-osk)
+Exec=__EXEC__ toggle
+Icon=input-keyboard
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=keyboard;virtual;osk;touch;tablet;
+StartupNotify=false

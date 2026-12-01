@@ -1,0 +1,28 @@
+[package]
+name = "cosmic-app-organizer"
+version = "1.3.1"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Application organizer (grid, pages, folders) for COSMIC / Pop!_OS, in GTK4-rs."
+
+[[bin]]
+name = "cosmic-app-organizer"
+path = "src/main.rs"
+
+[features]
+default = []
+# Needs `libgtk4-layer-shell-dev`: overlay surface (no taskbar / Alt-Tab).
+layer-shell = ["dep:gtk4-layer-shell"]
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+pop-tools-ui = { path = "../ui-common" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-channel = "2"
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }
+gtk4-layer-shell = { version = "0.8", optional = true }
+
+[dev-dependencies]
+pop-tools-ui = { path = "../ui-common", features = ["testkit"] }

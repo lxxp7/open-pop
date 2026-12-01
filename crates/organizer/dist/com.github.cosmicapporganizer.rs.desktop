@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Application Organizer
+Comment=Reorganize and uninstall applications
+Exec=__EXEC__
+Icon=view-app-grid-symbolic
+Terminal=false
+StartupNotify=true
+Categories=Utility;System;
+Keywords=apps;launcher;organize;uninstall;grid;

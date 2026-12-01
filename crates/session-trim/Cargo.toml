@@ -1,0 +1,22 @@
+[package]
+name = "cosmic-resources"
+# Explicit version (source of truth of the VERSION marker).
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Resource optimizer for COSMIC / Pop!_OS: measures memory and offers to reclaim it, in GTK4-rs."
+
+[[bin]]
+name = "cosmic-resources"
+path = "src/main.rs"
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+pop-tools-ui = { path = "../ui-common" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-channel = "2"
+# `gtk4-rs` is imported under the name `gtk`. GTK 4.12 floor like the other
+# tools of the repository (Pop!_OS 24.04 ships GTK 4.14).
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }

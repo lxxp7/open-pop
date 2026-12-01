@@ -1,0 +1,37 @@
+[package]
+name = "cosmic-widgets"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "COSMIC desktop widgets (audio spectrum, clock, gauges, now playing, weather, sticky note), native Wayland, no GTK."
+
+[[bin]]
+name = "cosmic-widgets"
+path = "src/main.rs"
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+# Wayland: `wayland-client`, `wayland-protocols-wlr`, `calloop` and `calloop-wayland-source`
+# are consumed through `smithay_client_toolkit::reexports`: redeclaring them here
+# could resolve a different version than the toolkit's.
+smithay-client-toolkit = "0.19"
+
+tiny-skia = "0.11"
+cosmic-text = "0.12"
+
+rustfft = "6"
+
+zbus = "5"
+
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+notify = { version = "8", default-features = false }
+
+rustix = { version = "1", features = ["fs", "pipe"] }
+libc = "0.2"
+
+jpeg-decoder = { version = "0.3", default-features = false }

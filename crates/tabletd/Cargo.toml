@@ -1,0 +1,26 @@
+[package]
+name = "cosmic-tabletd"
+# Explicit version (not inherited from the workspace): it is the source of truth for
+# update detection. `dist/install.sh` copies it into the marker
+# ~/.local/share/cosmic-tablet-mode-rs/VERSION; a manager compares the
+# two. Bumping it here = update trigger for clients.
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Automatic screen rotation daemon for COSMIC (Pop!_OS), no Python or GTK."
+
+[lib]
+name = "tabletd"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cosmic-tabletd"
+path = "src/main.rs"
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+shell-words = "1"
+zbus = "5"

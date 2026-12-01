@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tablet Mode (Rust)
+Comment=Auto-rotation, rotation lock and on-screen keyboard
+Exec=__EXEC__
+Icon=display-symbolic
+Terminal=false
+StartupNotify=true
+Categories=Utility;Settings;
+Keywords=tablet;rotation;rotate;screen;

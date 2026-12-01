@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Resource Optimizer (Rust)
+Comment=See where memory goes and reclaim it
+Exec=__EXEC__
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;Settings;
+Keywords=memory;RAM;resources;performance;startup;

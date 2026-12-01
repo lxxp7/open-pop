@@ -1,0 +1,24 @@
+[package]
+name = "cosmic-widgets-settings"
+# Explicit version: `crates/widgets/dist/install.sh` (which also installs this binary) reads the cosmic-widgets one for the VERSION marker. Bump together.
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "COSMIC desktop widget settings in GTK4-rs; same configuration as the cosmic-widgets daemon (schema v1)."
+
+[[bin]]
+name = "cosmic-widgets-settings"
+path = "src/main.rs"
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+pop-tools-ui = { path = "../ui-common" }
+serde_json = { workspace = true }
+async-channel = "2"
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,30 @@
+[package]
+name = "pop-osk"
+# Explicit version (not inherited from the workspace): source of truth for the VERSION marker written by dist/install.sh. Bumping it here triggers an update.
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Touch on-screen keyboard for COSMIC (Pop!_OS): Wayland input method, hand-drawn, no GTK."
+
+[[bin]]
+name = "pop-osk"
+path = "src/main.rs"
+
+[dependencies]
+common = { package = "pop-tools-common", path = "../common" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tabletd = { package = "cosmic-tabletd", path = "../tabletd" }
+
+# Wayland: layer-shell, wl_shm, seat. `wayland-client` and `calloop` are consumed via `smithay_client_toolkit::reexports`.
+smithay-client-toolkit = "0.19"
+# Generates the input-method-v2 / virtual-keyboard-v1 bindings (wayland-protocols-misc is not in the offline cache).
+wayland-scanner = "0.31"
+
+tiny-skia = "0.11"
+cosmic-text = "0.12"
+xkbcommon = "0.7"
+zbus = "5"
+rustix = { version = "1", features = ["fs", "pipe"] }
+libc = "0.2"

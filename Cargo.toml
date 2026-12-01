@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/OWNER/open-pop"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Optimized for size: these binaries are resident daemons, the target
+# is an RSS of a few MB.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# `tiny-skia` software rendering (on-screen keyboard, widgets) is ~8 times
+# faster at opt-level 3 than at "z" (measured: full keyboard redraw 36 ms
+# -> 4.5 ms) for ~1 MB more: only this drawing library is affected.
+[profile.release.package.tiny-skia]
+opt-level = 3
+
+[profile.release.package.tiny-skia-path]
+opt-level = 3
