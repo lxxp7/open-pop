@@ -318,7 +318,7 @@ impl Ui {
         let labels: Vec<String> = IDLE_CHOICES.iter().map(|(_, l)| l.to_string()).collect();
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         let combo = gtk::DropDown::from_strings(&labels);
-        let current = config::idle_quit_minutes(&self.config.borrow());
+        let current = common::config::idle_quit_minutes(&self.config.borrow());
         let selected = IDLE_CHOICES
             .iter()
             .position(|(m, _)| *m == current)

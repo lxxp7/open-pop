@@ -217,11 +217,10 @@ pub fn ensure_user_files() {
 /// `idle_quit_minutes`). `0` = stay resident indefinitely.
 pub fn idle_quit_minutes() -> u32 {
     let path = common::xdg::config_file("cosmic-resources", "config.json");
-    common::config::load_value(&path)
-        .get("idle_quit_minutes")
-        .and_then(as_i32)
-        .unwrap_or(0)
-        .max(0) as u32
+    match common::config::load_value(&path) {
+        serde_json::Value::Object(map) => common::config::idle_quit_minutes(&map),
+        _ => 0,
+    }
 }
 
 #[cfg(test)]

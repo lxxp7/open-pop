@@ -34,6 +34,22 @@ pub fn load_value(path: &Path) -> serde_json::Value {
     }
 }
 
+/// Reads `idle_quit_minutes` from a config object (0 if missing / wrongly typed).
+pub fn idle_quit_minutes(cfg: &serde_json::Map<String, serde_json::Value>) -> u32 {
+    cfg.get("idle_quit_minutes")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0)
+        .min(u64::from(u32::MAX)) as u32
+}
+
+/// Sets `idle_quit_minutes` in a config object, keeping the other keys.
+pub fn set_idle_quit_minutes(cfg: &mut serde_json::Map<String, serde_json::Value>, minutes: u32) {
+    cfg.insert(
+        "idle_quit_minutes".to_string(),
+        serde_json::Value::from(u64::from(minutes)),
+    );
+}
+
 fn tmp_path(path: &Path) -> io::Result<PathBuf> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let name = path.file_name().ok_or_else(|| {
@@ -85,6 +101,35 @@ pub fn save_atomic<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
 mod tests {
     use super::*;
     use serde::Deserialize;
+    use serde_json::{Map, Value};
+
+    fn obj(json: &str) -> Map<String, Value> {
+        serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn idle_quit_minutes_absent_is_zero() {
+        assert_eq!(idle_quit_minutes(&Map::new()), 0);
+    }
+
+    #[test]
+    fn idle_quit_minutes_integer() {
+        assert_eq!(idle_quit_minutes(&obj(r#"{"idle_quit_minutes": 5}"#)), 5);
+    }
+
+    #[test]
+    fn idle_quit_minutes_mistyped_is_zero() {
+        assert_eq!(idle_quit_minutes(&obj(r#"{"idle_quit_minutes": "x"}"#)), 0);
+        assert_eq!(idle_quit_minutes(&obj(r#"{"idle_quit_minutes": -3}"#)), 0);
+    }
+
+    #[test]
+    fn set_idle_quit_minutes_keeps_other_keys() {
+        let mut cfg = obj(r#"{"idle_quit_minutes": 5, "other": true}"#);
+        set_idle_quit_minutes(&mut cfg, 10);
+        assert_eq!(cfg.get("other"), Some(&Value::Bool(true)));
+        assert_eq!(idle_quit_minutes(&cfg), 10);
+    }
 
     #[derive(Serialize, Deserialize, PartialEq, Debug)]
     struct Demo {
