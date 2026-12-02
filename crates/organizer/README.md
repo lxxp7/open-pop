@@ -69,7 +69,7 @@ and no resident timer (zero idle cost).
 | Uninstall | list of installed apps (same multi-backend logic as the grid) |
 | Updates | everything (APT + Flatpak), APT only, Flatpak only, firmware (`fwupdmgr`), Update Center |
 | Settings | `cosmic-settings <page>` panels (Wi-Fi, Bluetooth, Sound, Displays...) |
-| Pop tools | Maintenance, Sync, Bridge, Optimizer, Tablet mode, Widgets, Pop Manager |
+| Pop tools | Maintenance, Optimizer, Tablet mode, Widgets, Pop Manager |
 | Style | COSMIC light / dark toggle (writes `is_dark`, like cosmic-settings) |
 | System | lock, suspend; log out, restart, power off (with confirmation) |
 

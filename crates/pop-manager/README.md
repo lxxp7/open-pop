@@ -95,5 +95,4 @@ its SHA-256 sum (`SHA256SUMS`) before being installed (`src/release.rs`).
 
 ## To do
 
-- `bridge` is not declared: its crate has no `dist/install.sh`.
 - Installing the interface goes through `crates/pop-manager/dist/install.sh`.
