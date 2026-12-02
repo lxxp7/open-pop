@@ -6,6 +6,7 @@ use gtk::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::config::Config;
 use crate::theme;
 use crate::ui::dialogs;
 use crate::ui::window::Organizer;
@@ -57,6 +58,17 @@ fn spin_row(
     row(card, label, &spin);
 }
 
+fn layer_shell_note() -> gtk::Label {
+    let note = gtk::Label::new(Some(&String::from(
+        "Tip: install gtk4-layer-shell to get out of the \
+         taskbar (see README).",
+    )));
+    note.set_xalign(0.0);
+    note.set_wrap(true);
+    note.add_css_class("dim-label");
+    note
+}
+
 impl Organizer {
     /// Non-modal (it coexists with the other windows) and unique: reopening it
     /// brings the existing window back. It closes with the main window,
@@ -72,9 +84,25 @@ impl Organizer {
         win.set_default_size(460, 640);
         let boxed = gtk::Box::new(gtk::Orientation::Vertical, 8);
         margins(&boxed, 20);
+        self.theme_section(&boxed, &cfg);
+        self.grid_section(&boxed, &cfg);
+        self.frequent_section(&boxed, &cfg);
+        self.behavior_section(&boxed, &cfg);
+        self.system_section(&boxed);
+        self.update_section(&boxed);
+        if !HAVE_LAYER_SHELL {
+            boxed.append(&layer_shell_note());
+        }
+        boxed.append(&self.footer_buttons(&win));
 
-        group(&boxed, "Theme");
-        let c = card(&boxed);
+        win.set_child(Some(&scrolled_page(&boxed)));
+        dialogs::close_on_escape(&win);
+        win.present();
+    }
+
+    fn theme_section(self: &Rc<Self>, boxed: &gtk::Box, cfg: &Config) {
+        group(boxed, "Theme");
+        let c = card(boxed);
         let dd = gtk::DropDown::from_strings(&[
             "System",
             "Dark",
@@ -146,9 +174,11 @@ impl Organizer {
                 }
             });
         });
+    }
 
-        group(&boxed, "Grid");
-        let c = card(&boxed);
+    fn grid_section(self: &Rc<Self>, boxed: &gtk::Box, cfg: &Config) {
+        group(boxed, "Grid");
+        let c = card(boxed);
         let adj = gtk::Adjustment::new(cfg.icon_size as f64, 24.0, 96.0, 2.0, 8.0, 0.0);
         let spin = gtk::SpinButton::new(Some(&adj), 1.0, 0);
         let weak = Rc::downgrade(self);
@@ -182,9 +212,11 @@ impl Organizer {
             cfg.max_columns,
             |cfg, v| cfg.max_columns = v,
         );
+    }
 
-        group(&boxed, "Frequent");
-        let c = card(&boxed);
+    fn frequent_section(self: &Rc<Self>, boxed: &gtk::Box, cfg: &Config) {
+        group(boxed, "Frequent");
+        let c = card(boxed);
         let sw = gtk::Switch::new();
         sw.set_active(cfg.show_frequents);
         let weak = Rc::downgrade(self);
@@ -203,9 +235,11 @@ impl Organizer {
             cfg.frequents_count as i32,
             |cfg, v| cfg.frequents_count = v.max(1) as usize,
         );
+    }
 
-        group(&boxed, "Behavior (applet mode)");
-        let c = card(&boxed);
+    fn behavior_section(self: &Rc<Self>, boxed: &gtk::Box, cfg: &Config) {
+        group(boxed, "Behavior (applet mode)");
+        let c = card(boxed);
         let sw = gtk::Switch::new();
         sw.set_active(cfg.close_on_unfocus);
         let weak = Rc::downgrade(self);
@@ -225,9 +259,11 @@ impl Organizer {
             }
         });
         row(&c, "Hidden apps", &hidden_btn);
+    }
 
-        group(&boxed, "System");
-        let c = card(&boxed);
+    fn system_section(self: &Rc<Self>, boxed: &gtk::Box) {
+        group(boxed, "System");
+        let c = card(boxed);
         let sysbtn = gtk::Button::with_label("Update the system");
         sysbtn.add_css_class("suggested-action");
         let weak = Rc::downgrade(self);
@@ -241,9 +277,11 @@ impl Organizer {
             "Updates APT packages and Flatpak applications.",
             &sysbtn,
         );
+    }
 
-        group(&boxed, "Update");
-        let c = card(&boxed);
+    fn update_section(self: &Rc<Self>, boxed: &gtk::Box) {
+        group(boxed, "Update");
+        let c = card(boxed);
         let upbtn = gtk::Button::with_label("Check for updates");
         let weak = Rc::downgrade(self);
         upbtn.connect_clicked(move |b| {
@@ -259,18 +297,9 @@ impl Organizer {
         if let Some(label) = vrow.first_child() {
             label.add_css_class("dim-label");
         }
+    }
 
-        if !HAVE_LAYER_SHELL {
-            let note = gtk::Label::new(Some(&String::from(
-                "Tip: install gtk4-layer-shell to get out of the \
-                 taskbar (see README).",
-            )));
-            note.set_xalign(0.0);
-            note.set_wrap(true);
-            note.add_css_class("dim-label");
-            boxed.append(&note);
-        }
-
+    fn footer_buttons(self: &Rc<Self>, win: &gtk::Window) -> gtk::Box {
         let btns = dialogs::button_row();
         btns.set_margin_top(10);
         let quit_btn = gtk::Button::with_label("Quit organizer");
@@ -314,11 +343,7 @@ impl Organizer {
         });
         btns.append(&quit_btn);
         btns.append(&close_btn);
-        boxed.append(&btns);
-
-        win.set_child(Some(&scrolled_page(&boxed)));
-        dialogs::close_on_escape(&win);
-        win.present();
+        btns
     }
 
     pub fn manage_hidden(self: &Rc<Self>) {
