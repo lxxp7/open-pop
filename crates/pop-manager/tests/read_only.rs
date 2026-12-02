@@ -9,7 +9,7 @@ use pop_manager::testing::RecordingInit;
 use support::{cli_run, ctx, Fixture};
 
 #[test]
-fn list_json_describes_every_tool_and_both_generations() {
+fn list_json_describes_every_tool() {
     let f = Fixture::new(true);
     let init = RecordingInit::new();
     let r = cli_run(&f, &init, &f.runner(), &["--json", "list"]);
@@ -19,10 +19,9 @@ fn list_json_describes_every_tool_and_both_generations() {
     assert_eq!(tools.len(), f.manifest.tools.len());
     let tablet = tools.iter().find(|t| t["key"] == "tablet-mode").unwrap();
     assert_eq!(tablet["port_key"], "tablet-mode-rs");
-    assert_eq!(tablet["v2"]["installed"], false);
-    assert_eq!(tablet["v2"]["availability"]["kind"], "prebuilt");
-    assert_eq!(tablet["v2"]["available_version"], "0.1.0");
-    assert_eq!(tablet["recommended"], "v2");
+    assert_eq!(tablet["state"]["installed"], false);
+    assert_eq!(tablet["state"]["availability"]["kind"], "prebuilt");
+    assert_eq!(tablet["state"]["available_version"], "0.1.0");
     assert!(init.calls().is_empty());
 }
 
@@ -37,7 +36,7 @@ fn status_by_port_key_and_text_output() {
     );
     assert_eq!(r.code, 0);
     assert!(r.out.contains("Desktop Widgets (widgets)"), "{}", r.out);
-    assert!(r.out.contains("v2: not installed"), "{}", r.out);
+    assert!(r.out.contains("not installed"), "{}", r.out);
     assert!(r.out.contains("ready release binary"), "{}", r.out);
 }
 

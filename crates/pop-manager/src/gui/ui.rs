@@ -2,7 +2,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use pop_manager::actions::{outdated_count, row_actions, RowAction};
 use pop_manager::job::{self, Job, Snapshot};
-use pop_manager::manifest::{Gen, Tool};
+use pop_manager::manifest::Tool;
 use pop_manager::paths::Paths;
 use pop_manager::state::ToolStatus;
 use pop_manager::system::System;
@@ -436,7 +436,7 @@ impl Ui {
         }
         r.append(&txt);
 
-        let actions = row_actions(tool, st, repo_found);
+        let actions = row_actions(st, repo_found);
         if let Some(primary) = actions.primary {
             let b = footer_button(&text::primary_label(primary), ButtonKind::Suggested);
             b.set_valign(gtk::Align::Center);
@@ -464,7 +464,7 @@ impl Ui {
             let popover = gtk::Popover::new();
             let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
             for action in &items {
-                let item = gtk::Button::with_label(&text::menu_label(&tool, *action));
+                let item = gtk::Button::with_label(&text::menu_label(*action));
                 item.add_css_class("flat");
                 if action.destructive() {
                     item.add_css_class("destructive-action");
@@ -500,7 +500,7 @@ impl Ui {
         let self_update = tool.key == SELF_KEY
             && matches!(
                 action,
-                RowAction::Update | RowAction::Reinstall(Gen::V2) | RowAction::Install(Gen::V2)
+                RowAction::Update | RowAction::Reinstall | RowAction::Install
             );
         let weak = Rc::downgrade(self);
         let start = move || {
@@ -539,8 +539,7 @@ impl Ui {
             .tools
             .iter()
             .find(|t| t.key == SELF_KEY)
-            .and_then(|t| t.v2.as_ref())
-            .is_some_and(|v2| v2.installed && v2.outdated);
+            .is_some_and(pop_manager::actions::is_outdated);
         self.launch(
             "update-all".to_string(),
             "Updating the tools".to_string(),

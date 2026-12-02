@@ -13,10 +13,7 @@
         "bin_env": "ORGANIZER_BIN",
         "install_dir": "cosmic-app-organizer-rs",
         "desktop_prefix": "com.github.cosmicapporganizer.rs",
-        "services": [],
-        "conflicts": {
-          "services": []
-        }
+        "services": []
       }
     },
     {
@@ -36,10 +33,7 @@
         "desktop_prefix": "com.github.cosmictabletmode.rs",
         "services": [
           "cosmic-tablet-mode-rs.service"
-        ],
-        "conflicts": {
-          "services": []
-        }
+        ]
       }
     },
     {
@@ -57,10 +51,7 @@
         "services": [
           "cosmic-update-center-rs.timer",
           "cosmic-update-center-rs.service"
-        ],
-        "conflicts": {
-          "services": []
-        }
+        ]
       }
     },
     {
@@ -75,10 +66,7 @@
         "bin_env": "MAINTENANCE_BIN",
         "install_dir": "cosmic-maintenance-rs",
         "desktop_prefix": "com.github.cosmicmaintenance.rs",
-        "services": [],
-        "conflicts": {
-          "services": []
-        }
+        "services": []
       }
     },
     {
@@ -98,10 +86,7 @@
         "desktop_prefix": "com.github.cosmicwidgets.rs",
         "services": [
           "cosmic-widgets-rs.service"
-        ],
-        "conflicts": {
-          "services": []
-        }
+        ]
       }
     },
     {
@@ -118,10 +103,7 @@
         "desktop_prefix": "com.github.poposk",
         "services": [
           "pop-osk.service"
-        ],
-        "conflicts": {
-          "services": []
-        }
+        ]
       }
     },
     {
@@ -136,10 +118,7 @@
         "bin_env": "RESOURCES_BIN",
         "install_dir": "cosmic-resources-rs",
         "desktop_prefix": "com.github.cosmicresources.rs",
-        "services": [],
-        "conflicts": {
-          "services": []
-        }
+        "services": []
       }
     },
     {
@@ -157,10 +136,7 @@
         "bin_env": "POPMANAGER_BIN",
         "install_dir": "pop-manager-rs",
         "desktop_prefix": "com.github.popmanager.rs",
-        "services": [],
-        "conflicts": {
-          "services": []
-        }
+        "services": []
       }
     }
   ]

@@ -2,7 +2,7 @@
 //! field is cross-checked against the crate, its `dist/install.sh` and the
 //! shipped `.desktop` / systemd unit files (no assumptions).
 
-use pop_manager::manifest::{Gen, Manifest};
+use pop_manager::manifest::Manifest;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -46,11 +46,7 @@ fn bin_names(cargo_toml: &str) -> Vec<String> {
 fn every_rust_entry_matches_a_real_crate_and_installer() {
     let root = root();
     let m = manifest();
-    let ports: Vec<_> = m
-        .tools
-        .iter()
-        .filter_map(|t| t.v2.as_ref().map(|p| (t, p)))
-        .collect();
+    let ports: Vec<_> = m.tools.iter().map(|t| (t, &t.port)).collect();
     assert!(
         ports.len() >= 7,
         "at least the 7 shipped ports: {}",
@@ -116,31 +112,6 @@ fn every_rust_entry_matches_a_real_crate_and_installer() {
                 "{ctx}: install.sh does not mention {u}"
             );
         }
-        match tool.v1.as_ref() {
-            Some(v1) => {
-                // A v2 unit must not share the name of a v1 unit.
-                for u in &p.services {
-                    assert!(!v1.services.contains(u), "{ctx}: {u} collides with v1");
-                }
-                // Conflicts: v1 units, disabled by install.sh.
-                for c in &p.conflicts {
-                    assert!(v1.services.contains(c), "{ctx}: conflict {c} unknown to v1");
-                    assert!(sh.contains(c), "{ctx}: install.sh does not disable {c}");
-                }
-                if v1.services.is_empty() {
-                    assert!(
-                        p.conflicts.is_empty(),
-                        "{ctx}: conflicts without v1 service"
-                    );
-                }
-                assert!(
-                    root.join(tool.installer_rel(Gen::V1).unwrap()).is_file(),
-                    "{ctx} : installeur v1"
-                );
-            }
-            // Rust-native tool (virtual keyboard): nothing to disable, nothing to compare.
-            None => assert!(p.conflicts.is_empty(), "{ctx}: conflicts without v1"),
-        }
     }
 }
 
@@ -148,12 +119,7 @@ fn every_rust_entry_matches_a_real_crate_and_installer() {
 fn every_crate_installer_is_registered() {
     let root = root();
     let m = manifest();
-    let declared: Vec<String> = m
-        .tools
-        .iter()
-        .filter_map(|t| t.v2.as_ref())
-        .map(|p| p.crate_dir.clone())
-        .collect();
+    let declared: Vec<String> = m.tools.iter().map(|t| t.port.crate_dir.clone()).collect();
     for entry in fs::read_dir(root.join("crates")).unwrap().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         if entry.path().join("dist/install.sh").is_file() {
@@ -178,7 +144,7 @@ fn pop_manager_is_a_declared_port_with_a_separate_gtk_binary() {
     let root = root();
     let m = manifest();
     let tool = m.tools.iter().find(|t| t.key == "pop-manager").unwrap();
-    let p = tool.v2.as_ref().expect("pop-manager has a rust block");
+    let p = &tool.port;
     assert_eq!(
         (p.crate_dir.as_str(), p.bin.as_str()),
         ("crates/pop-manager", "cosmic-pop-manager-gui")
@@ -214,9 +180,8 @@ fn tablet_mode_is_a_single_entry_covering_the_daemon_and_the_settings() {
         .iter()
         .find(|t| t.key == "tablet-mode")
         .unwrap()
-        .v2
-        .clone()
-        .unwrap();
+        .port
+        .clone();
     let dist = root.join("crates/tabletd/dist");
     for f in [
         format!("{}.desktop", port.desktop_prefix),
@@ -244,7 +209,7 @@ fn extra_bins_are_real_binaries_that_the_installer_picks_up() {
             all_bins.extend(bin_names(&c));
         }
     }
-    for p in m.tools.iter().filter_map(|t| t.v2.as_ref()) {
+    for p in m.tools.iter().map(|t| &t.port) {
         let sh = read(&root.join(p.installer_rel()));
         for b in p.all_bins() {
             assert!(
@@ -285,9 +250,8 @@ fn widgets_is_a_single_entry_covering_the_daemon_and_the_settings() {
         .iter()
         .find(|t| t.key == "widgets")
         .unwrap()
-        .v2
-        .clone()
-        .unwrap();
+        .port
+        .clone();
     let desktop = root.join(format!(
         "crates/widgets/dist/{}.Settings.desktop",
         port.desktop_prefix

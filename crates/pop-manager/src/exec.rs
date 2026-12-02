@@ -198,14 +198,12 @@ impl Executor<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest::Gen;
     use crate::testing::{RecordingInit, RecordingRunner};
 
     fn plan(steps: Vec<Step>) -> Plan {
         Plan {
             tool: "t".into(),
             action: "install",
-            gen: Gen::V2,
             steps,
             notes: vec![],
         }

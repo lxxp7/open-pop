@@ -71,15 +71,13 @@ pub(super) fn dm(label: &str, tool: Option<&str>, from: PathBuf, to: PathBuf) ->
 pub fn detect(paths: &Paths, manifest: &Manifest) -> Found {
     let mut f = Found::default();
     for tool in &manifest.tools {
-        if let Some(from) = paths.legacy_v2_dir(tool) {
-            classify(
-                &tool.key,
-                Some(&tool.key),
-                from,
-                paths.app_dir(&tool.key),
-                &mut f,
-            );
-        }
+        classify(
+            &tool.key,
+            Some(&tool.key),
+            paths.legacy_tool_dir(tool),
+            paths.app_dir(&tool.key),
+            &mut f,
+        );
     }
     let old_repo = paths.legacy_repo();
     let is_link = fs::symlink_metadata(&old_repo).is_ok_and(|m| m.file_type().is_symlink());

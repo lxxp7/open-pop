@@ -34,7 +34,7 @@ fn usage_errors_exit_2_and_help_exits_0() {
     assert!(text(&o.stderr).contains("unknown command"));
     let o = bin(&f, &["--help"]);
     assert_eq!(o.status.code(), Some(0));
-    assert!(text(&o.stdout).contains("switch <tool> v1|v2"));
+    assert!(text(&o.stdout).contains("remove <tool>"));
     let o = bin(&f, &["--version"]);
     assert!(text(&o.stdout).starts_with("cosmic-pop-manager 0.1.0"));
 }
@@ -59,7 +59,7 @@ fn list_json_and_dry_run_do_not_modify_the_home() {
 fn real_install_and_remove_through_the_binary() {
     let f = Fixture::new(true);
     {
-        let o = bin(&f, &["install", "widgets", "--v2"]);
+        let o = bin(&f, &["install", "widgets"]);
         assert_eq!(
             o.status.code(),
             Some(0),
@@ -69,7 +69,7 @@ fn real_install_and_remove_through_the_binary() {
         );
     }
     assert!(f.app("widgets/cosmic-widgets").is_file());
-    let o = bin(&f, &["remove", "widgets", "--all"]);
+    let o = bin(&f, &["remove", "widgets"]);
     assert_eq!(
         o.status.code(),
         Some(0),

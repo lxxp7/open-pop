@@ -1,4 +1,4 @@
-//! install / update / remove / switch with the real `dist/install.sh` of the
+//! install / update / remove with the real `dist/install.sh` of the
 //! crates, in a temporary HOME. `systemctl` is a fake (at the head of the
 //! installers' PATH, and `RecordingInit` for the manager's own actions).
 
@@ -36,14 +36,9 @@ fn every_declared_port_installs_and_uninstalls_cleanly() {
     let f = Fixture::new(true);
     let init = RecordingInit::new();
     let runner = f.runner();
-    for tool in f.manifest.tools.iter().filter(|t| t.v2.is_some()) {
-        let p = tool.v2.as_ref().unwrap();
-        let r = cli_run(
-            &f,
-            &init,
-            &runner,
-            &["--json", "install", &tool.key, "--v2"],
-        );
+    for tool in f.manifest.tools.iter() {
+        let p = &tool.port;
+        let r = cli_run(&f, &init, &runner, &["--json", "install", &tool.key]);
         assert_eq!(r.code, 0, "{} : {} {}", tool.key, r.out, r.err);
 
         let dir = f.app(&tool.key);
@@ -67,8 +62,8 @@ fn every_declared_port_installs_and_uninstalls_cleanly() {
             );
         }
         let s = cli_run(&f, &init, &runner, &["--json", "status", &tool.key]).json();
-        assert_eq!(s["v2"]["installed"], true, "{}", tool.key);
-        assert_eq!(s["v2"]["outdated"], false, "{}", tool.key);
+        assert_eq!(s["state"]["installed"], true, "{}", tool.key);
+        assert_eq!(s["state"]["outdated"], false, "{}", tool.key);
 
         let r = cli_run(&f, &init, &runner, &["--json", "remove", &tool.key]);
         assert_eq!(r.code, 0, "{} : {} {}", tool.key, r.out, r.err);
@@ -105,10 +100,7 @@ fn dry_run_describes_without_touching_anything() {
     let v = r.json();
     assert_eq!(v["dry_run"], true);
     let plan = &v["plans"][0];
-    assert_eq!(
-        (plan["action"].as_str(), plan["gen"].as_str()),
-        (Some("install"), Some("v2"))
-    );
+    assert_eq!(plan["action"].as_str(), Some("install"));
     assert_eq!(plan["executed"], false);
     let run = &plan["steps"][0];
     assert_eq!(run["kind"], "run");
@@ -131,10 +123,7 @@ fn native_removal_works_without_sources() {
     let f = Fixture::new(true);
     let runner = f.runner();
     let init = RecordingInit::new();
-    assert_eq!(
-        cli_run(&f, &init, &runner, &["install", "widgets", "--v2"]).code,
-        0
-    );
+    assert_eq!(cli_run(&f, &init, &runner, &["install", "widgets"]).code, 0);
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let opts = pop_manager::cli::Opts::default();
     let cmd = pop_manager::cli::Command::Remove("widgets".into());
@@ -162,7 +151,7 @@ fn native_removal_works_without_sources() {
     assert_eq!(code, 1);
     assert!(String::from_utf8(err)
         .unwrap()
-        .contains("no installable generation here"));
+        .contains("repository not found"));
 }
 
 #[test]
@@ -171,7 +160,7 @@ fn update_reinstalls_only_what_is_outdated() {
     let runner = f.runner();
     let init = RecordingInit::new();
     for t in ["maintenance", "organizer"] {
-        assert_eq!(cli_run(&f, &init, &runner, &["install", t, "--v2"]).code, 0);
+        assert_eq!(cli_run(&f, &init, &runner, &["install", t]).code, 0);
     }
     let r = cli_run(&f, &init, &runner, &["--json", "update"]);
     assert_eq!(r.code, 0);
@@ -182,9 +171,9 @@ fn update_reinstalls_only_what_is_outdated() {
 
     set_crate_version(&f, "crates/organizer", "0.2.0");
     let s = cli_run(&f, &init, &runner, &["--json", "status", "organizer"]).json();
-    assert_eq!(s["v2"]["version"], "1.3.1");
-    assert_eq!(s["v2"]["available_version"], "0.2.0");
-    assert_eq!(s["v2"]["outdated"], true);
+    assert_eq!(s["state"]["version"], "1.3.1");
+    assert_eq!(s["state"]["available_version"], "0.2.0");
+    assert_eq!(s["state"]["outdated"], true);
 
     let r = cli_run(&f, &init, &runner, &["--json", "update"]);
     assert_eq!(r.code, 0, "{}{}", r.out, r.err);
@@ -215,13 +204,7 @@ fn update_restarts_a_running_v2_service() {
     let f = Fixture::new(true);
     let runner = f.runner();
     assert_eq!(
-        cli_run(
-            &f,
-            &RecordingInit::new(),
-            &runner,
-            &["install", "widgets", "--v2"]
-        )
-        .code,
+        cli_run(&f, &RecordingInit::new(), &runner, &["install", "widgets"]).code,
         0
     );
     set_crate_version(&f, "crates/widgets", "0.9.0");
@@ -238,7 +221,7 @@ fn failing_installer_is_reported_and_exit_code_is_one() {
         &f,
         &RecordingInit::new(),
         &Failing,
-        &["--json", "install", "maintenance", "--v2"],
+        &["--json", "install", "maintenance"],
     );
     assert_eq!(r.code, 1);
     let v = r.json();
@@ -254,23 +237,15 @@ fn failing_installer_is_reported_and_exit_code_is_one() {
 }
 
 #[test]
-fn port_key_and_flags_must_agree() {
+fn the_port_key_resolves_to_the_tool() {
     let f = Fixture::new(true);
-    let r = cli_run(
-        &f,
-        &RecordingInit::new(),
-        &f.runner(),
-        &["-n", "install", "maintenance-rs", "--v1"],
-    );
-    assert_eq!(r.code, 1);
-    assert!(r.err.contains("forces v2"), "{}", r.err);
     let r = cli_run(
         &f,
         &RecordingInit::new(),
         &f.runner(),
         &["-n", "--json", "install", "maintenance-rs"],
     );
-    assert_eq!(r.json()["plans"][0]["gen"], "v2");
+    assert_eq!(r.json()["plans"][0]["tool"], "maintenance");
 }
 
 #[test]
@@ -282,7 +257,6 @@ fn hostile_names_never_reach_a_command() {
         "$(id)",
         "../crates/sync",
         "sync/../../x",
-        "--v2",
     ] {
         for cmd in ["install", "remove", "update"] {
             let args: Vec<&str> = if name.starts_with("--") {
@@ -337,7 +311,7 @@ fn pop_manager_installs_its_command_line_and_a_link_and_removes_only_its_own() {
     );
     let init = RecordingInit::new();
     let runner = f.runner();
-    let r = cli_run(&f, &init, &runner, &["install", "pop-manager", "--v2"]);
+    let r = cli_run(&f, &init, &runner, &["install", "pop-manager"]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(f.app("pop-manager/cosmic-pop-manager-gui").is_file());
     assert!(f.app("pop-manager/cosmic-pop-manager").is_file());
@@ -353,7 +327,7 @@ fn pop_manager_installs_its_command_line_and_a_link_and_removes_only_its_own() {
     assert!(!f.app("pop-manager").exists());
     support::write_exec(&f.home.join(".local/bin/autre"), "#!/bin/sh\n");
     std::os::unix::fs::symlink(f.home.join(".local/bin/autre"), &link).unwrap();
-    let r = cli_run(&f, &init, &runner, &["install", "pop-manager", "--v2"]);
+    let r = cli_run(&f, &init, &runner, &["install", "pop-manager"]);
     assert_eq!(r.code, 0);
     cli_run(&f, &init, &runner, &["remove", "pop-manager"]);
     assert!(f.home.join(".local/bin/autre").is_file());
@@ -371,7 +345,7 @@ fn tablet_mode_installs_the_settings_next_to_the_daemon_and_removes_everything()
     );
     let init = RecordingInit::new();
     let runner = f.runner();
-    let r = cli_run(&f, &init, &runner, &["install", "tablet-mode", "--v2"]);
+    let r = cli_run(&f, &init, &runner, &["install", "tablet-mode"]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(f.app("tablet-mode/cosmic-tabletd").is_file());
     assert!(f.app("tablet-mode/cosmic-tablet-settings").is_file());
@@ -400,7 +374,7 @@ fn tablet_mode_without_a_settings_binary_still_installs_the_daemon() {
     let f = Fixture::new(true);
     let init = RecordingInit::new();
     let runner = f.runner();
-    let r = cli_run(&f, &init, &runner, &["install", "tablet-mode", "--v2"]);
+    let r = cli_run(&f, &init, &runner, &["install", "tablet-mode"]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(f.app("tablet-mode/cosmic-tabletd").is_file());
     assert!(!f.app("tablet-mode/cosmic-tablet-settings").exists());
@@ -418,7 +392,7 @@ fn widgets_installs_the_settings_next_to_the_daemon_and_removes_everything() {
     );
     let init = RecordingInit::new();
     let runner = f.runner();
-    let r = cli_run(&f, &init, &runner, &["install", "widgets", "--v2"]);
+    let r = cli_run(&f, &init, &runner, &["install", "widgets"]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(f.app("widgets/cosmic-widgets").is_file());
     assert!(f.app("widgets/cosmic-widgets-settings").is_file());
@@ -443,7 +417,7 @@ fn widgets_without_a_settings_binary_still_installs_the_daemon() {
     let f = Fixture::new(true);
     let init = RecordingInit::new();
     let runner = f.runner();
-    let r = cli_run(&f, &init, &runner, &["install", "widgets", "--v2"]);
+    let r = cli_run(&f, &init, &runner, &["install", "widgets"]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(f.app("widgets/cosmic-widgets").is_file());
     assert!(!f.app("widgets/cosmic-widgets-settings").exists());

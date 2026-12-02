@@ -180,7 +180,7 @@ fn relocate_moves_everything_and_rewrites_every_path() {
 
     let base = f.home.join("pop-tools");
     for t in &f.manifest.tools {
-        let Some(p) = &t.v2 else { continue };
+        let p = &t.port;
         let new = base.join("apps").join(&t.key);
         let old = f.paths.legacy_app_dir(&p.install_dir);
         assert!(new.join(&p.bin).is_file(), "{}", t.key);
@@ -310,14 +310,13 @@ fn relocate_is_idempotent_and_finish_removes_the_links() {
     let r = relocator(&f, &init, false).finish(false, &Procs(vec![]));
     assert!(r.ok, "{r:?}");
     for t in &f.manifest.tools {
-        if let Some(p) = &t.v2 {
-            assert!(
-                fs::symlink_metadata(f.share(&p.install_dir)).is_err(),
-                "{}",
-                t.key
-            );
-            assert!(f.app(&format!("{}/{}", t.key, p.bin)).is_file());
-        }
+        let p = &t.port;
+        assert!(
+            fs::symlink_metadata(f.share(&p.install_dir)).is_err(),
+            "{}",
+            t.key
+        );
+        assert!(f.app(&format!("{}/{}", t.key, p.bin)).is_file());
     }
     assert!(fs::symlink_metadata(f.paths.legacy_repo()).is_err());
     assert!(f.paths.repo().join("manifest.json").is_file());
@@ -528,7 +527,7 @@ fn state_sees_the_old_layout_then_the_new_one() {
     let init = RecordingInit::new();
     let r = cli_run(&f, &init, &f.runner(), &["--json", "status", "maintenance"]);
     assert_eq!(r.code, 0, "{}", r.err);
-    let v2 = &r.json()["v2"];
+    let v2 = &r.json()["state"];
     assert_eq!(v2["installed"], true);
     assert_eq!(v2["legacy_layout"], true);
     assert_eq!(
@@ -536,7 +535,7 @@ fn state_sees_the_old_layout_then_the_new_one() {
         0
     );
     let r = cli_run(&f, &init, &f.runner(), &["--json", "status", "maintenance"]);
-    let v2 = &r.json()["v2"];
+    let v2 = &r.json()["state"];
     assert_eq!(v2["installed"], true);
     assert_eq!(v2["legacy_layout"], false);
     assert_eq!(v2["path"], f.app("maintenance").display().to_string());

@@ -1,4 +1,4 @@
-use crate::manifest::{Gen, Tool};
+use crate::manifest::Tool;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,17 +87,12 @@ impl Paths {
         self.share().join(install_dir)
     }
 
-    pub fn tool_dir(&self, tool: &Tool, g: Gen) -> Option<PathBuf> {
-        match g {
-            Gen::V1 => tool.v1.as_ref().map(|l| self.share().join(&l.install_dir)),
-            Gen::V2 => tool.v2.as_ref().map(|_| self.app_dir(&tool.key)),
-        }
+    pub fn tool_dir(&self, tool: &Tool) -> PathBuf {
+        self.app_dir(&tool.key)
     }
 
-    pub fn legacy_v2_dir(&self, tool: &Tool) -> Option<PathBuf> {
-        tool.v2
-            .as_ref()
-            .map(|p| self.legacy_app_dir(&p.install_dir))
+    pub fn legacy_tool_dir(&self, tool: &Tool) -> PathBuf {
+        self.legacy_app_dir(&tool.port.install_dir)
     }
 
     pub fn legacy_repo(&self) -> PathBuf {

@@ -69,29 +69,20 @@ impl Fixture {
         fs::copy(ws.join("manifest.json"), repo.join("manifest.json")).unwrap();
         let manifest = Manifest::load(&repo.join("manifest.json")).unwrap();
         for t in &manifest.tools {
-            if let Some(p) = &t.v2 {
-                let dst = repo.join(&p.crate_dir);
-                fs::create_dir_all(&dst).unwrap();
-                fs::copy(
-                    ws.join(&p.crate_dir).join("Cargo.toml"),
-                    dst.join("Cargo.toml"),
-                )
-                .unwrap();
-                copy_dir(&ws.join(&p.crate_dir).join("dist"), &dst.join("dist"));
-                if binaries {
-                    write_exec(
-                        &dst.join(format!("dist/bin/{}/{}", std::env::consts::ARCH, p.bin)),
-                        &format!("#!/bin/sh\necho '{} (factice)'\n", p.bin),
-                    );
-                }
-            }
-            if let Some(l) = &t.v1 {
-                write_exec(&repo.join(l.installer_rel()), &fake_v1_installer(l));
-                fs::write(
-                    repo.join(format!("apps/{}/main.py", l.dir)),
-                    "print('v1')\n",
-                )
-                .unwrap();
+            let p = &t.port;
+            let dst = repo.join(&p.crate_dir);
+            fs::create_dir_all(&dst).unwrap();
+            fs::copy(
+                ws.join(&p.crate_dir).join("Cargo.toml"),
+                dst.join("Cargo.toml"),
+            )
+            .unwrap();
+            copy_dir(&ws.join(&p.crate_dir).join("dist"), &dst.join("dist"));
+            if binaries {
+                write_exec(
+                    &dst.join(format!("dist/bin/{}/{}", std::env::consts::ARCH, p.bin)),
+                    &format!("#!/bin/sh\necho '{} (factice)'\n", p.bin),
+                );
             }
         }
         fs::copy(ws.join("install.sh"), repo.join("install.sh")).unwrap();
@@ -157,26 +148,6 @@ impl Fixture {
     pub fn desktop(&self, name: &str) -> PathBuf {
         self.paths.applications().join(name)
     }
-}
-
-/// Fake v1 installer built from the manifest: same visible side effects as the
-/// real ones (folder, launcher, units) without depending on GTK.
-fn fake_v1_installer(l: &pop_manager::manifest::Legacy) -> String {
-    let mut s = format!(
-        "#!/usr/bin/env bash\nset -euo pipefail\nSRC=\"$(cd \"$(dirname \"${{BASH_SOURCE[0]}}\")\" && pwd)\"\n\
-         mkdir -p \"$HOME/.local/share/{d}\" \"$HOME/.local/share/applications\" \"$HOME/.config/systemd/user\"\n\
-         cp \"$SRC\"/*.py \"$HOME/.local/share/{d}/\"\n\
-         echo '[Desktop Entry]' > \"$HOME/.local/share/applications/{p}.desktop\"\n\
-         echo '[Desktop Entry]' > \"$HOME/.local/share/applications/{p}.PanelButton.desktop\"\n",
-        d = l.install_dir,
-        p = l.desktop_prefix
-    );
-    for u in &l.services {
-        s += &format!(
-            "echo '[Unit]' > \"$HOME/.config/systemd/user/{u}\"\nsystemctl --user enable --now {u}\n"
-        );
-    }
-    s + "echo 'v1 installed'\n"
 }
 
 /// Launcher that always fails (for error cases).
@@ -323,7 +294,7 @@ impl FakeGh {
     pub fn publish(&self, f: &Fixture, tag: &str, version: &str) {
         fs::write(self.dir.join("tag"), format!("{tag}\n")).unwrap();
         let mut versions = String::new();
-        for p in f.manifest.tools.iter().filter_map(|t| t.v2.as_ref()) {
+        for p in f.manifest.tools.iter().map(|t| &t.port) {
             for b in p.all_bins() {
                 write_exec(
                     &self.asset(&format!("{b}-x86_64")),
@@ -419,14 +390,6 @@ case "$1" in
 esac
 "#;
 
-/// Super -> v1 organizer, Super+Space -> old menu, one foreign entry.
-pub fn v1_shortcuts(home: &Path) -> String {
-    let h = home.display();
-    format!(
-        "{{\n    (\n        modifiers: [\n            Super,\n        ],\n    ): Spawn(\"{h}/.local/share/cosmic-app-organizer/organizer-launch.sh\"),\n    (\n        modifiers: [\n            Super,\n        ],\n        key: \"space\",\n    ): Spawn(\"{h}/.local/share/cosmic-app-menu/app-menu-launch.sh\"),\n    (\n        modifiers: [\n            Alt,\n        ],\n        key: \"Tab\",\n    ): System(WindowSwitcher),\n}}\n"
-    )
-}
-
 pub const V1_WINGS: &str = "(\n    wings: Some(([\n        \"CosmicPanelWorkspacesButton\",\n        \"CosmicPanelAppButton\",\n        \"com.github.cosmicapporganizer.PanelButton\",\n        \"com.github.cosmictabletmode.PanelButton\",\n        \"com.github.cosmicupdatecenter.PanelButton\",\n    ], [\n        \"Tray\",\n    ])),\n)\n";
 
 /// Script of a fake v2 binary: answers `--version` and knows `panel add`.
@@ -484,60 +447,6 @@ impl Fixture {
 
     pub fn wings_path(&self) -> PathBuf {
         self.paths.panel_file()
-    }
-
-    /// The v1 of all tools, installed: folders, launchers, (active) units,
-    /// shortcuts, panel buttons, settings. The v1 manager's clone
-    /// (`pop-manager/repo`) and its backups share the pop-manager v1 folder.
-    pub fn v1_world(&self) {
-        self.stateful_systemctl();
-        let share = self.paths.share();
-        let apps = self.paths.applications();
-        fs::create_dir_all(&apps).unwrap();
-        fs::create_dir_all(self.paths.unit_dir()).unwrap();
-        for t in &self.manifest.tools {
-            let Some(l) = &t.v1 else { continue };
-            let d = share.join(&l.install_dir);
-            fs::create_dir_all(&d).unwrap();
-            fs::write(d.join("main.py"), "print('v1')\n").unwrap();
-            fs::write(d.join("organizer-launch.sh"), "#!/bin/sh\n").unwrap();
-            fs::write(
-                apps.join(format!("{}.desktop", l.desktop_prefix)),
-                "[Desktop Entry]\n",
-            )
-            .unwrap();
-            for u in &l.services {
-                fs::write(self.paths.unit_dir().join(u), "[Unit]\n").unwrap();
-                self.set_unit(u);
-            }
-        }
-        for ext in ["PanelButton.desktop", "Applet.desktop"] {
-            fs::write(
-                apps.join(format!("com.github.cosmicapporganizer.{ext}")),
-                "",
-            )
-            .unwrap();
-        }
-        for p in ["cosmictabletmode", "cosmicupdatecenter"] {
-            fs::write(apps.join(format!("com.github.{p}.PanelButton.desktop")), "").unwrap();
-        }
-        let pm = share.join("pop-manager");
-        fs::create_dir_all(pm.join("repo/.git")).unwrap();
-        fs::create_dir_all(pm.join("backups/anciennes")).unwrap();
-        fs::write(pm.join("manager.py"), "").unwrap();
-        fs::write(pm.join("manifest.json"), "{}").unwrap();
-        for (d, f) in [
-            ("cosmic-tablet-mode", "config.json"),
-            ("cosmic-app-organizer", "layout.json"),
-        ] {
-            let c = self.home.join(".config").join(d);
-            fs::create_dir_all(&c).unwrap();
-            fs::write(c.join(f), "{\"a\":1}").unwrap();
-        }
-        fs::create_dir_all(self.shortcuts_path().parent().unwrap()).unwrap();
-        fs::write(self.shortcuts_path(), v1_shortcuts(&self.home)).unwrap();
-        fs::create_dir_all(self.wings_path().parent().unwrap()).unwrap();
-        fs::write(self.wings_path(), V1_WINGS).unwrap();
     }
 
     pub fn publish_release(&self, gh: &FakeGh) {
@@ -625,7 +534,7 @@ impl Fixture {
         fs::create_dir_all(self.paths.unit_dir()).unwrap();
         fs::create_dir_all(self.paths.bin_dir()).unwrap();
         for t in &self.manifest.tools {
-            let Some(p) = &t.v2 else { continue };
+            let p = &t.port;
             let d = self.paths.legacy_app_dir(&p.install_dir);
             fs::create_dir_all(&d).unwrap();
             for bin in std::iter::once(&p.bin).chain(&p.extra_bins) {
