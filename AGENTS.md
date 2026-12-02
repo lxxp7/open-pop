@@ -32,7 +32,7 @@ GTK is imported as `gtk = { package = "gtk4", version = "0.11", features = ["v4_
 | `crates/widgets` | `cosmic-widgets` (`widgets_core`) | `cosmic-widgets` | common | Layer-shell desktop widgets daemon (tiny-skia, no GTK). Library exports only `config` and `theme` so the settings UI can share the schema. |
 | `crates/widgets-settings` | `cosmic-widgets-settings` | `cosmic-widgets-settings` | common, ui-common, widgets | GTK4 settings for the widgets. |
 | `crates/session-trim` | `cosmic-resources` | `cosmic-resources` | common, ui-common | Memory measurement, component neutralizing (CLI + GTK UI). |
-| `crates/pop-manager` | `cosmic-pop-manager` (`pop_manager`) | `cosmic-pop-manager` (CLI), `cosmic-pop-manager-gui` (feature `gui`, default) | common; ui-common only with `gui` | Catalog/install/update/remove/switch of the other tools, driven by `manifest.json`. |
+| `crates/pop-manager` | `cosmic-pop-manager` (`pop_manager`) | `cosmic-pop-manager` (CLI), `cosmic-pop-manager-gui` (feature `gui`, default) | common; ui-common only with `gui` | Catalog/install/update/remove of the other tools, driven by `manifest.json`. |
 
 Pairs shipped as one manifest entry via `extra_bins`: tablet mode
 (`tabletd` + `tablet-settings`), widgets (`widgets` + `widgets-settings`),
@@ -95,7 +95,7 @@ Binaries land in `target/debug/` or `target/release/`.
 | widgets | `cosmic-widgets` | Needs a Wayland session with `zwlr_layer_shell_v1`; single instance via `flock` on `$XDG_RUNTIME_DIR/cosmic-widgets.lock`. |
 | widgets-settings | `cosmic-widgets-settings` | GTK window; edits the same file as the daemon. |
 | session-trim | `cosmic-resources` | CLI subcommands in `cli.rs`, otherwise GTK UI. |
-| pop-manager | `cosmic-pop-manager <list\|status\|install\|update\|remove\|switch\|relocate>` | `--dry-run`, `--json`, `--repo`. GUI: `cosmic-pop-manager-gui`. |
+| pop-manager | `cosmic-pop-manager <list\|status\|install\|update\|remove\|relocate>` | `--dry-run`, `--json`, `--repo`. GUI: `cosmic-pop-manager-gui`. |
 
 Install flow for a tool: `./install.sh --dry-run <key>`.
 
