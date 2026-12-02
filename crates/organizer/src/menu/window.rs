@@ -182,7 +182,26 @@ impl Menu {
     fn open(app: &gtk::Application, start: Instant, close_on_unfocus: bool) {
         let tree = tree::build(&RealEnv);
         let flat = tree::flatten(&tree);
+        let ui = Self::build_ui(app);
+        let window = ui.window.clone();
+        let entry = ui.entry.clone();
+        let (tx, rx) = async_channel::unbounded::<Msg>();
+        let menu = Self::new(ui, tree, flat, tx);
 
+        menu.connect_widgets();
+        menu.connect_window(close_on_unfocus);
+        Self::spawn_receiver(&menu, rx);
+        menu.connect_first_paint();
+
+        menu.refresh();
+        super::bench::install(&window, start, false);
+        window.present();
+        entry.grab_focus();
+        #[cfg(debug_assertions)]
+        menu.debug_script();
+    }
+
+    fn build_ui(app: &gtk::Application) -> Ui {
         let window = gtk::ApplicationWindow::builder()
             .application(app)
             .title("System menu".to_string())
@@ -245,17 +264,20 @@ impl Menu {
         vbox.append(&footer);
         window.set_child(Some(&vbox));
 
-        let (tx, rx) = async_channel::unbounded::<Msg>();
-        let menu = Rc::new(Menu {
-            ui: Ui {
-                window: window.clone(),
-                entry: entry.clone(),
-                scroll,
-                list: list.clone(),
-                crumb,
-                back: back.clone(),
-                footer,
-            },
+        Ui {
+            window,
+            entry,
+            scroll,
+            list,
+            crumb,
+            back,
+            footer,
+        }
+    }
+
+    fn new(ui: Ui, tree: Vec<Node>, flat: Vec<FlatEntry>, tx: Sender<Msg>) -> Rc<Self> {
+        Rc::new(Menu {
+            ui,
             tree,
             flat,
             tx,
@@ -280,8 +302,12 @@ impl Menu {
             hints: RefCell::new(Vec::new()),
             quick_busy: Cell::new(false),
             web_ok: tree::Env::has_bin(&RealEnv, "xdg-open"),
-        });
+        })
+    }
 
+    fn connect_widgets(self: &Rc<Self>) {
+        let menu = self;
+        let (entry, back, list) = (&menu.ui.entry, &menu.ui.back, &menu.ui.list);
         let m = menu.clone();
         entry.connect_changed(move |_| m.on_query_changed());
         let m = menu.clone();
@@ -296,7 +322,11 @@ impl Menu {
                 m.activate_row(idx);
             }
         });
+    }
 
+    fn connect_window(self: &Rc<Self>, close_on_unfocus: bool) {
+        let menu = self;
+        let window = &menu.ui.window;
         let m = menu.clone();
         window.connect_close_request(move |_| {
             m.shutdown();
@@ -326,17 +356,22 @@ impl Menu {
                 });
             });
         }
+    }
 
-        let weak = Rc::downgrade(&menu);
+    fn spawn_receiver(menu: &Rc<Self>, rx: async_channel::Receiver<Msg>) {
+        let weak = Rc::downgrade(menu);
         glib::spawn_future_local(async move {
             while let Ok(msg) = rx.recv().await {
                 let Some(m) = weak.upgrade() else { break };
                 m.on_msg(msg);
             }
         });
+    }
 
+    fn connect_first_paint(self: &Rc<Self>) {
+        let menu = self;
         let m = menu.clone();
-        window.connect_map(move |w| {
+        menu.ui.window.connect_map(move |w| {
             let Some(clock) = w.frame_clock() else { return };
             let m = m.clone();
             let once = Cell::new(false);
@@ -347,13 +382,6 @@ impl Menu {
                 }
             });
         });
-
-        menu.refresh();
-        super::bench::install(&window, start, false);
-        window.present();
-        entry.grab_focus();
-        #[cfg(debug_assertions)]
-        menu.debug_script();
     }
 
     /// Development tool (debug binary only): replays `ORGANIZER_MENU_DEMO`
