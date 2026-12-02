@@ -388,10 +388,6 @@ fn menu_backup(path: &std::path::Path) -> std::io::Result<PathBuf> {
     Ok(target)
 }
 
-fn write_atomic(path: &std::path::Path, text: &str) -> std::io::Result<()> {
-    common::fs::write_atomic(path, text.as_bytes())
-}
-
 fn menu_add_at(path: &std::path::Path, launcher: &str) -> i32 {
     // Without the launcher Super+Space would do nothing: refuse before any write.
     if !std::path::Path::new(launcher).is_file() {
@@ -437,7 +433,7 @@ fn menu_add_at(path: &std::path::Path, launcher: &str) -> i32 {
             return 1;
         }
     }
-    if let Err(e) = write_atomic(path, &new_text) {
+    if let Err(e) = common::fs::write_atomic(path, new_text.as_bytes()) {
         eprintln!("!! Cannot write: {e}");
         return 1;
     }
@@ -465,7 +461,7 @@ fn menu_remove_at(path: &std::path::Path, launcher: &str) -> i32 {
     };
     match apply_menu_remove(&text, launcher) {
         Ok(Some(new_text)) => {
-            if let Err(e) = write_atomic(path, &new_text) {
+            if let Err(e) = common::fs::write_atomic(path, new_text.as_bytes()) {
                 eprintln!("!! Cannot write: {e}");
                 return 1;
             }
@@ -838,7 +834,7 @@ mod tests {
         let link = dir.join("link");
         symlink(&real, &link).unwrap();
 
-        write_atomic(&link, "after").unwrap();
+        common::fs::write_atomic(&link, "after".as_bytes()).unwrap();
 
         assert!(
             std::fs::symlink_metadata(&link)
@@ -851,10 +847,10 @@ mod tests {
         let mode = std::fs::metadata(&real).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o640);
         // Ordinary file and new file: always written.
-        write_atomic(&real, "again").unwrap();
+        common::fs::write_atomic(&real, "again".as_bytes()).unwrap();
         assert_eq!(std::fs::read_to_string(&link).unwrap(), "again");
         let fresh = dir.join("neuf");
-        write_atomic(&fresh, "x").unwrap();
+        common::fs::write_atomic(&fresh, "x".as_bytes()).unwrap();
         assert_eq!(std::fs::read_to_string(&fresh).unwrap(), "x");
         let leftovers = std::fs::read_dir(&real_dir)
             .unwrap()

@@ -97,10 +97,6 @@ impl std::fmt::Display for PanelError {
 
 impl std::error::Error for PanelError {}
 
-fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
-    crate::fs::write_atomic(path, text.as_bytes())
-}
-
 pub fn add(file: &Path, applet_id: &str) -> Result<Added, PanelError> {
     if !file.exists() {
         return Err(PanelError::Missing(file.to_path_buf()));
@@ -118,7 +114,7 @@ pub fn add(file: &Path, applet_id: &str) -> Result<Added, PanelError> {
         Some(bak)
     };
     let new_text = insert(&text, applet_id).ok_or(PanelError::Unexpected)?;
-    write_atomic(file, &new_text).map_err(io_err(Step::Write))?;
+    crate::fs::write_atomic(file, new_text.as_bytes()).map_err(io_err(Step::Write))?;
     Ok(Added::Done { backup })
 }
 
@@ -131,7 +127,7 @@ pub fn remove(file: &Path, applet_id: &str) -> Result<Removed, PanelError> {
     if kept.len() == text.len() {
         return Ok(Removed::NotThere);
     }
-    write_atomic(file, &kept).map_err(|e| PanelError::Io(Step::Write, e))?;
+    crate::fs::write_atomic(file, kept.as_bytes()).map_err(|e| PanelError::Io(Step::Write, e))?;
     Ok(Removed::Done)
 }
 
