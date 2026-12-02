@@ -92,7 +92,7 @@ pub fn scan(ctx: &Ctx, refresh: bool) -> Snapshot {
 
 pub fn installed_binary(manifest: &Manifest, paths: &Paths, key: &str) -> Option<PathBuf> {
     let tool = manifest.tools.iter().find(|t| t.key == key)?;
-    let port = tool.v2.as_ref()?;
+    let port = &tool.port;
     [
         paths.app_dir(&tool.key),
         paths.legacy_app_dir(&port.install_dir),
@@ -187,7 +187,6 @@ pub fn run_with(ctx: &Ctx, job: &Job, log: &mut dyn FnMut(&str)) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest::Gen;
     use crate::paths::Paths;
     use crate::runner::{Cmd, Runner};
     use crate::source::Host;
@@ -197,9 +196,9 @@ mod tests {
     use std::fs;
 
     const M: &str = r#"{"schema_version":2,"tools":[
-      {"key":"a","name":"A","description":"d","dir":"a","install_dir":"ia","desktop_prefix":"p.a","services":[],
+      {"key":"a","name":"A","description":"d",
        "rust":{"key":"a-rs","crate":"crates/a","bin":"a-bin","bin_env":"A_BIN","install_dir":"ia-rs",
-               "desktop_prefix":"p.a.rs","services":[],"conflicts":{"services":[]}}}
+               "desktop_prefix":"p.a.rs","services":[]}}
     ]}"#;
 
     struct Bench {
@@ -216,10 +215,8 @@ mod tests {
         } else {
             tmp.path().join("checkout")
         };
-        fs::create_dir_all(repo.join("apps/a")).unwrap();
         fs::create_dir_all(repo.join("crates/a/dist")).unwrap();
         fs::write(repo.join("manifest.json"), M).unwrap();
-        fs::write(repo.join("apps/a/install.sh"), "").unwrap();
         fs::write(repo.join("crates/a/dist/install.sh"), "").unwrap();
         fs::write(
             repo.join("crates/a/Cargo.toml"),
@@ -234,6 +231,15 @@ mod tests {
             paths,
             repo,
         }
+    }
+
+    fn with_binary(b: &Bench) {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = b.repo.join("crates/a/dist/bin/x86_64");
+        fs::create_dir_all(&dir).unwrap();
+        let bin = dir.join("a-bin");
+        fs::write(&bin, "").unwrap();
+        fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
     fn ctx<'a>(b: &Bench, init: &'a RecordingInit, runner: &'a dyn Runner) -> Ctx<'a> {
@@ -320,6 +326,7 @@ mod tests {
     #[test]
     fn a_tool_job_runs_the_cli_command_and_streams_its_output() {
         let b = bench(false);
+        with_binary(&b);
         let init = RecordingInit::new();
         let runner = RecordingRunner {
             output: vec!["installation in progress".into()],
@@ -331,16 +338,16 @@ mod tests {
             &c,
             &Job::Tool {
                 tool: "a".into(),
-                action: RowAction::Install(Gen::V1),
+                action: RowAction::Install,
             },
             &mut |l| log.push_str(l),
         );
         assert!(ok, "{log}");
-        assert!(log.contains("==> a (v1): install"), "{log}");
+        assert!(log.contains("==> a: install"), "{log}");
         assert!(log.contains("installation in progress"), "{log}");
         assert!(log.contains("done ✓"), "{log}");
         assert!(
-            runner.ran.borrow()[0].argv[1].ends_with("apps/a/install.sh"),
+            runner.ran.borrow()[0].argv[1].ends_with("crates/a/dist/install.sh"),
             "{:?}",
             runner.ran.borrow()[0]
         );
@@ -357,7 +364,7 @@ mod tests {
             &c,
             &Job::Tool {
                 tool: "a".into(),
-                action: RowAction::Install(Gen::V2),
+                action: RowAction::Install,
             },
             &mut |l| log.push_str(l),
         );
@@ -369,6 +376,7 @@ mod tests {
     #[test]
     fn a_failing_installer_fails_the_job() {
         let b = bench(false);
+        with_binary(&b);
         let init = RecordingInit::new();
         let runner = RecordingRunner {
             exit_code: 3,
@@ -378,7 +386,7 @@ mod tests {
         let mut log = String::new();
         let job = Job::Tool {
             tool: "a".into(),
-            action: RowAction::Install(Gen::V1),
+            action: RowAction::Install,
         };
         assert!(!run_with(&c, &job, &mut |l| log.push_str(l)));
         assert!(log.contains("code 3"), "{log}");
@@ -387,6 +395,7 @@ mod tests {
     #[test]
     fn installing_pulls_the_managed_clone_first_and_offline_does_not_stop_it() {
         let b = bench(true);
+        with_binary(&b);
         let init = RecordingInit::new();
         let runner = RecordingRunner {
             exit_code: 1,
@@ -397,7 +406,7 @@ mod tests {
         let mut log = String::new();
         let job = Job::Tool {
             tool: "a".into(),
-            action: RowAction::Install(Gen::V1),
+            action: RowAction::Install,
         };
         run_with(&c, &job, &mut |l| log.push_str(l));
         let ran: Vec<String> = runner
@@ -408,7 +417,7 @@ mod tests {
             .collect();
         assert!(ran[0].starts_with("git pull"), "{ran:?}");
         assert!(
-            ran.iter().any(|c| c.ends_with("apps/a/install.sh")),
+            ran.iter().any(|c| c.ends_with("crates/a/dist/install.sh")),
             "{ran:?}"
         );
         assert!(log.contains("Repository not synchronized"), "{log}");
@@ -418,17 +427,21 @@ mod tests {
     fn a_removal_does_not_touch_the_network() {
         let b = bench(true);
         let init = RecordingInit::new();
-        fs::create_dir_all(b.paths.share().join("ia")).unwrap();
+        fs::create_dir_all(b.paths.app_dir("a")).unwrap();
         let runner = RecordingRunner::default();
         let mut c = ctx(&b, &init, &runner);
         c.env_repo = None;
         let mut log = String::new();
         let job = Job::Tool {
             tool: "a".into(),
-            action: RowAction::Remove(Gen::V1),
+            action: RowAction::Remove,
         };
         assert!(run_with(&c, &job, &mut |l| log.push_str(l)), "{log}");
-        assert!(!b.paths.share().join("ia").exists());
+        assert!(runner
+            .ran
+            .borrow()
+            .iter()
+            .any(|c: &Cmd| c.argv.last().is_some_and(|a| a == "uninstall")));
         assert!(!runner.ran.borrow().iter().any(|c: &Cmd| c.argv[0] == "git"));
     }
 

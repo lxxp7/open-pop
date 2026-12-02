@@ -41,12 +41,7 @@ impl Relocator<'_> {
                 .into_iter()
                 .map(|(l, _, _)| format!("link {} still points to the old path", l.display())),
         );
-        for d in self
-            .manifest
-            .tools
-            .iter()
-            .filter_map(|t| self.paths.tool_dir(t, crate::manifest::Gen::V2))
-        {
+        for d in self.manifest.tools.iter().map(|t| self.paths.tool_dir(t)) {
             for s in Self::scripts_in(&d) {
                 if fs::read_to_string(&s).is_ok_and(|t| mentions_any(&t, &olds)) {
                     users.push(format!("{} still mentions the old path", s.display()));

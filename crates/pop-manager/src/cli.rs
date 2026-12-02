@@ -5,14 +5,14 @@
 use crate::exec::{Executor, Outcome, PlanReport};
 use crate::footprint::ProcTable;
 use crate::init::Init;
-use crate::manifest::{Gen, Manifest, Tool};
+use crate::manifest::{Manifest, Tool};
 use crate::paths::Paths;
 use crate::plan::{Plan, Skipped};
 use crate::release::{Release, ReleaseError, ReleaseSource};
 use crate::repo::Repo;
 use crate::runner::Runner;
 use crate::source::{Availability, BinarySource, Chain, Host, LocalBinaries, NoBinaries};
-use crate::state::{Active, GenState, Probe, ToolStatus};
+use crate::state::{InstallState, Probe, ToolStatus};
 use serde::Serialize;
 use std::io::Write;
 use std::path::PathBuf;
@@ -21,20 +21,17 @@ pub const USAGE: &str = "\
 Usage: cosmic-pop-manager [options] <command>
 
 Commands:
-  list                      all tools and their state (v1 / v2)
+  list                      all tools and their state
   status [tool]             details of one tool, or of all
-  install <tool>            install (v2 if installable here, otherwise v1)
+  install <tool>            install
   update [tool]             reinstall what is installed and outdated
   remove <tool>             remove (settings kept)
-  switch <tool> v1|v2       switch to a generation (installs if needed)
   relocate                  tidy an installation made before ~/pop-tools (directories
                             ~/.local/share/<name>-rs, clone, backups) into ~/pop-tools;
                             backs up first, verifies, rolls back if needed;
                             leaves compatibility links (--finish removes them)
 
 Options:
-  --v1, --v2                target generation (install, update, remove)
-  --all                     remove: also remove both generations
   --force                   update: reinstall even if up to date
   --yes, -y                 relocate: confirm without asking
   --finish                  relocate: remove the compatibility links left
@@ -48,12 +45,10 @@ Options:
   -h, --help                this help
   -V, --version             version
 
-v2 binaries come, absent a local binary, from the repository's latest GitHub
+Binaries come, absent a local binary, from the repository's latest GitHub
 release (authenticated \"gh\" CLI): each file is verified against its published
 SHA-256 sum before any installation.
 
-v1 is never deleted by an installation or a switch to v2:
-its services are only disabled. \"switch <tool> v1\" re-enables them.
 Everything is installed in ~/pop-tools (or $POP_TOOLS_HOME): apps/<tool>/, repo/, backups/.
 \"update\" offers \"relocate\" when the old layout is detected.
 Exit codes: 0 success, 1 failure, 2 usage error.
@@ -67,8 +62,6 @@ pub struct Opts {
     pub json: bool,
     pub dry_run: bool,
     pub repo: Option<PathBuf>,
-    pub gen: Option<Gen>,
-    pub all: bool,
     pub force: bool,
     pub check: bool,
     pub offline: bool,
@@ -83,7 +76,6 @@ pub enum Command {
     Install(String),
     Update(Option<String>),
     Remove(String),
-    Switch(String, Gen),
     Relocate,
     Help,
     Version,
@@ -93,22 +85,15 @@ pub fn parse(args: &[String]) -> Result<(Opts, Command), UsageError> {
     let mut opts = Opts::default();
     let mut pos: Vec<&str> = Vec::new();
     let mut it = args.iter();
-    let set_gen = |opts: &mut Opts, g: Gen| match opts.gen.replace(g) {
-        Some(prev) if prev != g => Err(UsageError("--v1 and --v2 are mutually exclusive".into())),
-        _ => Ok(()),
-    };
     while let Some(a) = it.next() {
         match a.as_str() {
             "--json" => opts.json = true,
             "-n" | "--dry-run" => opts.dry_run = true,
-            "--all" => opts.all = true,
             "--force" => opts.force = true,
             "--check" => opts.check = true,
             "--offline" => opts.offline = true,
             "-y" | "--yes" => opts.yes = true,
             "--finish" => opts.finish = true,
-            "--v1" => set_gen(&mut opts, Gen::V1)?,
-            "--v2" => set_gen(&mut opts, Gen::V2)?,
             "--repo" => {
                 let v = it
                     .next()
@@ -133,16 +118,8 @@ pub fn parse(args: &[String]) -> Result<(Opts, Command), UsageError> {
         ["update", t] => Command::Update(Some((*t).into())),
         ["install", t] => Command::Install((*t).into()),
         ["remove", t] => Command::Remove((*t).into()),
-        ["switch", t, g] => {
-            let g = Gen::parse(g)
-                .ok_or_else(|| UsageError(format!("unknown generation: {g} (v1 or v2)")))?;
-            Command::Switch((*t).into(), g)
-        }
         [c @ ("install" | "remove"), ..] if pos.len() == 1 => return Err(need_tool(c)),
-        ["switch", ..] if pos.len() < 3 => {
-            return Err(UsageError("\"switch\" expects a tool and v1 or v2".into()))
-        }
-        [c @ ("list" | "status" | "update" | "install" | "remove" | "switch" | "relocate"), ..] => {
+        [c @ ("list" | "status" | "update" | "install" | "remove" | "relocate"), ..] => {
             return Err(too_many(c))
         }
         [c, ..] => return Err(UsageError(format!("unknown command: {c}"))),
@@ -181,19 +158,10 @@ pub fn load(ctx: &Ctx, opts: &Opts) -> Result<Loaded, String> {
     Ok(Loaded { repo, manifest })
 }
 
-fn find<'m>(manifest: &'m Manifest, name: &str) -> Result<(&'m Tool, Option<Gen>), String> {
+fn find<'m>(manifest: &'m Manifest, name: &str) -> Result<&'m Tool, String> {
     manifest
         .resolve(name)
         .ok_or_else(|| format!("unknown tool: {name} (see \"cosmic-pop-manager list\")"))
-}
-
-fn wanted_gen(opts: &Opts, forced: Option<Gen>) -> Result<Option<Gen>, String> {
-    match (opts.gen, forced) {
-        (Some(a), Some(b)) if a != b => {
-            Err(format!("the port key forces {b}, incompatible with --{a}"))
-        }
-        (a, b) => Ok(a.or(b)),
-    }
 }
 
 #[derive(Serialize)]
@@ -202,8 +170,7 @@ struct Listing<'a> {
     tools: &'a [ToolStatus],
 }
 
-fn gen_label(s: Option<&GenState>) -> String {
-    let Some(s) = s else { return "—".into() };
+fn state_label(s: &InstallState) -> String {
     if !s.installed {
         return "not installed".into();
     }
@@ -221,15 +188,6 @@ fn gen_label(s: Option<&GenState>) -> String {
     out
 }
 
-fn active_label(a: Active) -> &'static str {
-    match a {
-        Active::V1 => "v1",
-        Active::V2 => "v2",
-        Active::Both => "v1 + v2 (coexistent)",
-        Active::None => "—",
-    }
-}
-
 fn print_list(
     out: &mut dyn Write,
     repo: &Option<Repo>,
@@ -244,14 +202,7 @@ fn print_list(
     }
     writeln!(out)?;
     for t in tools {
-        writeln!(
-            out,
-            "  {:<14} v1: {:<26} v2: {:<26} active: {}",
-            t.key,
-            gen_label(t.v1.as_ref()),
-            gen_label(t.v2.as_ref()),
-            active_label(t.active)
-        )?;
+        writeln!(out, "  {:<14} {}", t.key, state_label(&t.state))?;
     }
     Ok(())
 }
@@ -259,28 +210,19 @@ fn print_list(
 fn print_status(out: &mut dyn Write, t: &ToolStatus) -> std::io::Result<()> {
     writeln!(out, "{} ({})", t.name, t.key)?;
     writeln!(out, "  {}", t.description)?;
-    for (g, s) in [(Gen::V1, &t.v1), (Gen::V2, &t.v2)] {
-        let Some(s) = s else {
-            writeln!(out, "  {g}: no {g} version for this tool")?;
-            continue;
-        };
-        writeln!(out, "  {g}: {}", gen_label(Some(s)))?;
-        for u in &s.units {
-            writeln!(
-                out,
-                "      unit {}: {}{}",
-                u.name,
-                if u.enabled { "enabled" } else { "disabled" },
-                if u.active { ", started" } else { "" }
-            )?;
-        }
-        if let Some(a) = &s.availability {
-            writeln!(out, "      installation: {}", a.describe())?;
-        }
+    let s = &t.state;
+    writeln!(out, "  {}", state_label(s))?;
+    for u in &s.units {
+        writeln!(
+            out,
+            "      unit {}: {}{}",
+            u.name,
+            if u.enabled { "enabled" } else { "disabled" },
+            if u.active { ", started" } else { "" }
+        )?;
     }
-    writeln!(out, "  active: {}", active_label(t.active))?;
-    if let Some(g) = t.recommended {
-        writeln!(out, "  default generation: {g}")?;
+    if let Some(a) = &s.availability {
+        writeln!(out, "      installation: {}", a.describe())?;
     }
     Ok(())
 }
@@ -330,12 +272,10 @@ pub fn run(ctx: &Ctx, opts: &Opts, cmd: &Command, out: &mut dyn Write, err: &mut
     };
     let is_action = matches!(
         cmd,
-        Command::Install(_) | Command::Update(_) | Command::Remove(_) | Command::Switch(..)
+        Command::Install(_) | Command::Update(_) | Command::Remove(_)
     );
-    let wants_release = matches!(
-        cmd,
-        Command::Install(_) | Command::Update(_) | Command::Switch(..)
-    ) || (opts.check && matches!(cmd, Command::List | Command::Status(_)));
+    let wants_release = matches!(cmd, Command::Install(_) | Command::Update(_))
+        || (opts.check && matches!(cmd, Command::List | Command::Status(_)));
     let loaded = if matches!(cmd, Command::Update(_)) {
         match crate::relocate::offer_before(ctx, opts, &loaded, io.out, io.err) {
             None => return 1,
@@ -395,7 +335,7 @@ pub fn run(ctx: &Ctx, opts: &Opts, cmd: &Command, out: &mut dyn Write, err: &mut
                     io.done(r)
                 }
                 Command::Status(Some(name)) => match find(m, name) {
-                    Ok((tool, _)) => {
+                    Ok(tool) => {
                         let st = probe.tool(tool);
                         let r = if opts.json {
                             write_json(io.out, &st)
@@ -414,17 +354,17 @@ pub fn run(ctx: &Ctx, opts: &Opts, cmd: &Command, out: &mut dyn Write, err: &mut
 
 fn release_bins(probe: &Probe, m: &Manifest, plans: &[Plan]) -> Vec<String> {
     let mut bins = Vec::new();
-    for p in plans.iter().filter(|p| p.gen == Gen::V2) {
+    for p in plans {
         let Some(tool) = m.tools.iter().find(|t| t.key == p.tool) else {
             continue;
         };
         let pending = probe
             .tool(tool)
-            .v2
-            .and_then(|s| s.availability)
+            .state
+            .availability
             .is_some_and(|a| matches!(a, Availability::Release { .. }));
-        if let (true, Some(port)) = (pending, &tool.v2) {
-            bins.extend(port.all_bins().map(str::to_string));
+        if pending {
+            bins.extend(tool.port.all_bins().map(str::to_string));
         }
     }
     bins
@@ -537,19 +477,8 @@ pub fn plan_command(
 ) -> Result<Planned, String> {
     match cmd {
         Command::Install(name) => {
-            let (tool, forced) = find(m, name)?;
-            let g = match wanted_gen(opts, forced)? {
-                Some(g) => g,
-                None => probe
-                    .tool(tool)
-                    .recommended
-                    .ok_or_else(|| format!("{}: no installable generation here", tool.key))?,
-            };
-            let mut plan = probe.plan_install(tool, g).map_err(|e| e.0)?;
-            if opts.gen.is_none() && forced.is_none() && g == Gen::V1 && tool.has(Gen::V2) {
-                plan.notes
-                    .push("v2 not installable here: falling back to v1".into());
-            }
+            let tool = find(m, name)?;
+            let plan = probe.plan_install(tool).map_err(|e| e.0)?;
             Ok(Planned {
                 plans: vec![plan],
                 skipped: Vec::new(),
@@ -558,17 +487,7 @@ pub fn plan_command(
         }
         Command::Update(name) => {
             let only = name.as_deref().map(|n| find(m, n)).transpose()?;
-            if let Some((_, Some(g))) = only {
-                if opts.gen.is_some_and(|o| o != g) {
-                    return Err("the port key forces a different generation than --v1/--v2".into());
-                }
-            }
-            let (mut plans, mut skipped, errors) =
-                probe.plan_update(m, only.map(|(t, _)| t), opts.force);
-            if let Some(g) = only.and_then(|(_, f)| f).or(opts.gen) {
-                plans.retain(|p| p.gen == g);
-                skipped.retain(|s| s.gen == g);
-            }
+            let (plans, skipped, errors) = probe.plan_update(m, only, opts.force);
             Ok(Planned {
                 plans,
                 skipped,
@@ -576,26 +495,10 @@ pub fn plan_command(
             })
         }
         Command::Remove(name) => {
-            let (tool, forced) = find(m, name)?;
-            let plans = probe
-                .plan_remove(m, tool, wanted_gen(opts, forced)?, opts.all)
-                .map_err(|e| e.0)?;
+            let tool = find(m, name)?;
+            let plan = probe.plan_remove(m, tool).map_err(|e| e.0)?;
             Ok(Planned {
-                plans,
-                skipped: Vec::new(),
-                errors: Vec::new(),
-            })
-        }
-        Command::Switch(name, g) => {
-            let (tool, forced) = find(m, name)?;
-            if forced.is_some_and(|f| f != *g) {
-                return Err(format!(
-                    "the port key forces {}, not {g}",
-                    forced.unwrap_or(*g)
-                ));
-            }
-            Ok(Planned {
-                plans: vec![probe.plan_switch(tool, *g).map_err(|e| e.0)?],
+                plans: vec![plan],
                 skipped: Vec::new(),
                 errors: Vec::new(),
             })
@@ -652,7 +555,7 @@ fn act(ctx: &Ctx, opts: &Opts, io: &mut Io, planned: Result<Planned, String>) ->
         let _ = writeln!(io.out, "Nothing to do.");
     }
     for s in &skipped {
-        let _ = writeln!(io.out, "  {} ({}): {}", s.tool, s.gen, s.reason);
+        let _ = writeln!(io.out, "  {}: {}", s.tool, s.reason);
     }
     for e in &errors {
         let _ = writeln!(io.err, "cosmic-pop-manager: {e}");
@@ -690,11 +593,7 @@ fn print_plan_header(out: &mut dyn Write, plan: &Plan, dry: bool) -> std::io::Re
     } else {
         ""
     };
-    writeln!(
-        out,
-        "==> {} ({}): {}{tag}",
-        plan.tool, plan.gen, plan.action
-    )?;
+    writeln!(out, "==> {}: {}{tag}", plan.tool, plan.action)?;
     for n in &plan.notes {
         writeln!(out, "    note: {n}")?;
     }
@@ -742,16 +641,11 @@ mod tests {
         assert_eq!(c, Command::Status(Some("sync".into())));
         assert_eq!(p(&["status"]).unwrap().1, Command::Status(None));
         assert_eq!(p(&["-h"]).unwrap().1, Command::Help);
-        let (o, c) = p(&["install", "sync", "--v2", "-n"]).unwrap();
-        assert_eq!((o.gen, o.dry_run), (Some(Gen::V2), true));
+        let (o, c) = p(&["install", "sync", "-n"]).unwrap();
+        assert!(o.dry_run);
         assert_eq!(c, Command::Install("sync".into()));
         assert_eq!(p(&["update"]).unwrap().1, Command::Update(None));
         assert!(p(&["update", "x", "--force"]).unwrap().0.force);
-        assert!(p(&["remove", "x", "--all"]).unwrap().0.all);
-        assert_eq!(
-            p(&["switch", "x", "v1"]).unwrap().1,
-            Command::Switch("x".into(), Gen::V1)
-        );
     }
 
     #[test]
@@ -765,10 +659,8 @@ mod tests {
             &["status", "a", "b"],
             &["install"],
             &["remove"],
-            &["switch", "x"],
-            &["switch", "x", "v3"],
-            &["switch", "x", "v1", "y"],
-            &["install", "x", "--v1", "--v2"],
+            &["switch", "x", "v1"],
+            &["install", "x", "--v1"],
             &["install", "x", "y"],
         ] {
             assert!(p(bad).is_err(), "{bad:?}");

@@ -213,7 +213,6 @@ pub(crate) mod tests {
             install_dir: "t-rs".into(),
             desktop_prefix: "p.t.rs".into(),
             services: vec![],
-            conflicts: vec![],
         }
     }
 

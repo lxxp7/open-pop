@@ -2,18 +2,16 @@
 //!
 //! **Applying a setting needs none of this**: the daemon watches `~/.config/cosmic-widgets/` (inotify) and reloads widget by widget as soon as the file changes (atomic write, see [`crate::store`]). This module is only for the "Restart widgets" menu, the startup switch and the uninstall.
 //!
-//! Everything touching the session goes through the [`System`] trait (systemd, processes): tests inject a fake and never touch the real session. No `pkill`: a process is only stopped if it is identified by its exact name (`/proc/<pid>/comm` or the launched Python script) **and** belongs to the user.
+//! Everything touching the session goes through the [`System`] trait (systemd, processes): tests inject a fake and never touch the real session. No `pkill`: a process is only stopped if it is identified by its exact name (`/proc/<pid>/comm`) **and** belongs to the user.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 pub const RS_UNIT: &str = "cosmic-widgets-rs.service";
-pub const PY_UNIT: &str = "cosmic-widgets.service";
 
 const RS_BIN: &str = "cosmic-widgets";
 const TOOL_KEY: &str = "widgets";
 const LEGACY_RS_DIR: &str = "cosmic-widgets-rs";
-const PY_DIR: &str = "cosmic-widgets";
 
 pub trait System {
     fn unit_enabled(&self, unit: &str) -> bool;
@@ -68,10 +66,6 @@ impl Paths {
             new
         }
     }
-
-    fn py_dir(&self) -> PathBuf {
-        self.data.join(PY_DIR)
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,8 +89,6 @@ impl Daemon<'_> {
     pub fn startup(&self) -> Startup {
         if self.paths.unit_dir.join(RS_UNIT).exists() {
             Startup::Unit(RS_UNIT)
-        } else if self.paths.unit_dir.join(PY_UNIT).exists() {
-            Startup::Unit(PY_UNIT)
         } else {
             Startup::Desktop
         }
@@ -116,11 +108,7 @@ impl Daemon<'_> {
 
     fn launcher(&self) -> Option<PathBuf> {
         let rs = self.paths.installed_rs_dir().join(RS_BIN);
-        if rs.exists() {
-            return Some(rs);
-        }
-        let py = self.paths.py_dir().join("run.sh");
-        py.exists().then_some(py)
+        rs.exists().then_some(rs)
     }
 
     pub fn set_autostart(&self, on: bool) -> Result<(), String> {
@@ -254,17 +242,9 @@ pub fn autostart_entry(exec: &Path) -> String {
     )
 }
 
-/// `comm` and `cmdline` (NUL-separated arguments) of a process: is it the widgets daemon? The Rust daemon is called `cosmic-widgets`; the Python daemon is an interpreter running `cosmic_widgets.daemon`.
-pub fn is_daemon(comm: &str, cmdline: &[u8]) -> bool {
-    if comm.trim() == RS_BIN {
-        return true;
-    }
-    let mut args = cmdline.split(|b| *b == 0).filter(|a| !a.is_empty());
-    let Some(program) = args.next() else {
-        return false;
-    };
-    let base = program.rsplit(|b| *b == b'/').next().unwrap_or(program);
-    base.starts_with(b"python") && args.any(|a| a == b"cosmic_widgets.daemon")
+/// Is `comm` (`/proc/<pid>/comm`) the widgets daemon? The settings binary has a similar name but a longer one.
+pub fn is_daemon(comm: &str) -> bool {
+    comm.trim() == RS_BIN
 }
 
 pub fn scan_daemons(proc_root: &Path, uid: u32) -> Vec<u32> {
@@ -283,8 +263,7 @@ pub fn scan_daemons(proc_root: &Path, uid: u32) -> Vec<u32> {
             continue;
         }
         let comm = std::fs::read_to_string(dir.join("comm")).unwrap_or_default();
-        let cmdline = std::fs::read(dir.join("cmdline")).unwrap_or_default();
-        if is_daemon(&comm, &cmdline) {
+        if is_daemon(&comm) {
             pids.push(pid);
         }
     }
@@ -436,7 +415,7 @@ mod tests {
     }
 
     #[test]
-    fn the_rust_unit_wins_over_the_python_one() {
+    fn the_unit_is_the_startup_when_installed() {
         let e = env();
         let sys = Fake::default();
         let d = Daemon {
@@ -444,8 +423,6 @@ mod tests {
             paths: e.paths.clone(),
         };
         assert_eq!(d.startup(), Startup::Desktop);
-        touch(&e.paths.unit_dir.join(PY_UNIT));
-        assert_eq!(d.startup(), Startup::Unit(PY_UNIT));
         touch(&e.paths.unit_dir.join(RS_UNIT));
         assert_eq!(d.startup(), Startup::Unit(RS_UNIT));
     }
@@ -502,20 +479,6 @@ mod tests {
         };
         assert!(d.set_autostart(true).is_err());
         assert!(!e.paths.autostart.exists());
-    }
-
-    #[test]
-    fn python_launcher_is_used_when_rust_is_absent() {
-        let e = env();
-        touch(&e.paths.py_dir().join("run.sh"));
-        let sys = Fake::default();
-        let d = Daemon {
-            sys: &sys,
-            paths: e.paths.clone(),
-        };
-        d.set_autostart(true).unwrap();
-        let text = std::fs::read_to_string(&e.paths.autostart).unwrap();
-        assert!(text.contains("cosmic-widgets/run.sh"));
     }
 
     #[test]
@@ -625,8 +588,6 @@ mod tests {
         );
         let config = e.paths.data.join("../config/cosmic-widgets/config.json");
         touch(&config);
-        let python = e.paths.py_dir().join("run.sh");
-        touch(&python);
         let sys = Fake::default();
         let d = Daemon {
             sys: &sys,
@@ -644,7 +605,6 @@ mod tests {
             .join("com.github.cosmicwidgets.rs.desktop")
             .exists());
         assert!(config.exists(), "the configuration is kept");
-        assert!(python.exists(), "the v1 is not touched");
         assert_eq!(
             sys.calls(),
             [
@@ -658,26 +618,11 @@ mod tests {
 
     #[test]
     fn daemon_recognition() {
-        assert!(is_daemon("cosmic-widgets\n", b"/x/cosmic-widgets\0"));
+        assert!(is_daemon("cosmic-widgets\n"));
         // The settings binary has a similar name: never mistaken for the daemon.
-        assert!(!is_daemon(
-            "cosmic-widgets-",
-            b"/x/cosmic-widgets-settings\0"
-        ));
-        assert!(is_daemon(
-            "python3\n",
-            b"python3\0-m\0cosmic_widgets.daemon\0"
-        ));
-        assert!(is_daemon(
-            "python3.12\n",
-            b"/usr/bin/python3.12\0-m\0cosmic_widgets.daemon\0"
-        ));
-        assert!(!is_daemon(
-            "python3\n",
-            b"python3\0-m\0cosmic_widgets.settings\0"
-        ));
-        assert!(!is_daemon("vim\n", b"vim\0cosmic_widgets.daemon\0"));
-        assert!(!is_daemon("", b""));
+        assert!(!is_daemon("cosmic-widgets-"));
+        assert!(!is_daemon("python3\n"));
+        assert!(!is_daemon(""));
     }
 
     #[test]
@@ -692,11 +637,10 @@ mod tests {
         };
         mk("10", "bash", b"bash\0");
         mk("11", "cosmic-widgets", b"/x/cosmic-widgets\0");
-        mk("12", "python3", b"python3\0-m\0cosmic_widgets.daemon\0");
         std::fs::create_dir_all(proc.join("self")).unwrap();
         // SAFETY: no preconditions.
         let me = unsafe { libc::geteuid() };
-        assert_eq!(scan_daemons(proc, me), [11, 12]);
+        assert_eq!(scan_daemons(proc, me), [11]);
         assert!(
             scan_daemons(proc, me.wrapping_add(1)).is_empty(),
             "autre utilisateur"

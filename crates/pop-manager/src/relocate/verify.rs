@@ -25,7 +25,7 @@ impl Relocator<'_> {
                 }
                 continue;
             };
-            let Some(port) = &tool.v2 else { continue };
+            let port = &tool.port;
             for bin in std::iter::once(&port.bin).chain(&port.extra_bins) {
                 let p = m.to.join(bin);
                 if !is_exec(&p) {

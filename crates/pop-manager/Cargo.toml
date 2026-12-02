@@ -4,7 +4,7 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "pop-manager: catalog, state, install, update, removal and v1/v2 switch of the Pop!_OS / COSMIC tools. Library and command line without GTK; GTK4 interface in the separate cosmic-pop-manager-gui binary."
+description = "pop-manager: catalog, state, install, update and removal of the Pop!_OS / COSMIC tools. Library and command line without GTK; GTK4 interface in the separate cosmic-pop-manager-gui binary."
 
 [lib]
 name = "pop_manager"

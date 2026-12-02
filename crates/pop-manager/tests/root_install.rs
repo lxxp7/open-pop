@@ -1,4 +1,4 @@
-//! Root `install.sh`: table consistent with the manifest, v1/v2 choice,
+//! Root `install.sh`: table consistent with the manifest,
 //! dry run and execution in a temporary HOME (minimal PATH, no real cargo:
 //! nothing can build or touch the session).
 
@@ -71,19 +71,15 @@ fn tool_table_matches_the_manifest() {
             .iter()
             .find(|r| r[0] == t.key)
             .unwrap_or_else(|| panic!("{} absent", t.key));
-        match &t.v2 {
-            Some(p) => {
-                assert_eq!(
-                    (row[3], row[4], row[5]),
-                    (&*p.crate_dir, &*p.bin, &*p.bin_env),
-                    "{}",
-                    t.key
-                );
-                let real = support::workspace().join(p.installer_rel());
-                assert!(real.is_file(), "{}: real crate with installer", t.key);
-            }
-            None => panic!("{}: no crate", t.key),
-        }
+        let p = &t.port;
+        assert_eq!(
+            (row[3], row[4], row[5]),
+            (&*p.crate_dir, &*p.bin, &*p.bin_env),
+            "{}",
+            t.key
+        );
+        let real = support::workspace().join(p.installer_rel());
+        assert!(real.is_file(), "{}: real crate with installer", t.key);
     }
 }
 
