@@ -663,7 +663,7 @@ fn uninstall_node() -> Node {
     .with("", "Remove an application")
 }
 
-fn updates_node(env: &dyn Env) -> Option<Node> {
+fn package_updates(env: &dyn Env) -> Vec<Node> {
     let mut updates = Vec::new();
     let has_apt = env.has_bin("apt-get") && env.has_bin("pkexec");
     let has_flatpak = env.has_bin("flatpak");
@@ -693,6 +693,11 @@ fn updates_node(env: &dyn Env) -> Option<Node> {
             Action::Terminal(vec![flatpak_update()]),
         ));
     }
+    updates
+}
+
+fn updates_node(env: &dyn Env) -> Option<Node> {
+    let mut updates = package_updates(env);
     if env.has_bin("fwupdmgr") {
         updates.push(Node::action(
             "update-firmware",
@@ -746,7 +751,7 @@ fn settings_node(env: &dyn Env) -> Option<Node> {
     )
 }
 
-fn toggles_node(env: &dyn Env) -> Option<Node> {
+fn radio_toggles(env: &dyn Env) -> Vec<Node> {
     let mut toggles = Vec::new();
     let has_radio_tool = env.has_bin("nmcli") || env.has_bin("rfkill");
     if env.has_wifi_hw() && has_radio_tool {
@@ -782,6 +787,11 @@ fn toggles_node(env: &dyn Env) -> Option<Node> {
             .with("", ""),
         );
     }
+    toggles
+}
+
+fn toggles_node(env: &dyn Env) -> Option<Node> {
+    let mut toggles = radio_toggles(env);
     if env.has_file(&dnd_file()) {
         toggles.push(
             Node::action(
@@ -830,7 +840,7 @@ fn toggles_node(env: &dyn Env) -> Option<Node> {
     )
 }
 
-fn sound_node(env: &dyn Env) -> Option<Node> {
+fn volume_items(env: &dyn Env) -> Vec<Node> {
     let mut sound = Vec::new();
     if env.has_bin("wpctl") {
         sound.push(
@@ -870,6 +880,11 @@ fn sound_node(env: &dyn Env) -> Option<Node> {
             .with("", ""),
         );
     }
+    sound
+}
+
+fn sound_node(env: &dyn Env) -> Option<Node> {
+    let mut sound = volume_items(env);
     if env.has_bin("brightnessctl") && env.has_backlight() {
         sound.push(
             Node::action(
@@ -910,7 +925,7 @@ fn sound_node(env: &dyn Env) -> Option<Node> {
     )
 }
 
-fn system_node(env: &dyn Env) -> Option<Node> {
+fn session_items(env: &dyn Env) -> Vec<Node> {
     let mut system = Vec::new();
     if env.has_bin("loginctl") {
         system.push(
@@ -949,6 +964,11 @@ fn system_node(env: &dyn Env) -> Option<Node> {
             .with("", "Ends your session"),
         );
     }
+    system
+}
+
+fn system_node(env: &dyn Env) -> Option<Node> {
+    let mut system = session_items(env);
     if env.has_bin("systemctl") {
         system.push(
             Node::action(
