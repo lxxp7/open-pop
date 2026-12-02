@@ -184,90 +184,52 @@ impl Organizer {
     pub fn new(app: &gtk::Application, ctx: Rc<AppCtx>) -> Rc<Organizer> {
         let cfg = Config::load();
         let applet = ctx.applet;
+        let (window, header, search) = build_window(app, &cfg, applet);
+        let rail = build_rail();
+        let (stack, empty, empty_title, empty_hint, root) = build_body(&window, &rail.scroll);
+        let this = Self::assemble(
+            ctx,
+            cfg,
+            window,
+            search,
+            rail,
+            (stack, empty, empty_title, empty_hint),
+        );
+        this.connect_header(&header);
+        this.connect_search_and_rail();
+        this.apply_texts();
+        this.connect_window_controllers(&root);
+        this.connect_lifecycle();
+        crate::menu::bench::install(&this.window, this.ctx.start, true);
+        this.reload();
+        this
+    }
 
-        let window = gtk::ApplicationWindow::builder()
-            .application(app)
-            .title("Application Organizer".to_string())
-            .build();
-        window.set_default_size(cfg.window_width, cfg.window_height);
-        window.add_css_class("organizer-window");
-        #[cfg(feature = "layer-shell")]
-        if applet {
-            crate::ui::layer_shell::init(&window);
-        }
-
-        let header = gtk::HeaderBar::new();
-        if applet {
-            header.set_show_title_buttons(false);
-        }
-        window.set_titlebar(Some(&header));
-
-        let search = gtk::SearchEntry::new();
-        search.set_placeholder_text(Some("Search…"));
-        search.set_hexpand(true);
-        search.add_css_class("search-pill");
-        header.set_title_widget(Some(&search));
-
-        let pages_title = rail_title();
-        let folders_title = rail_title();
-        folders_title.set_margin_top(14);
-        let pages_list = rail_list(gtk::SelectionMode::Browse);
-        let folders_list = rail_list(gtk::SelectionMode::None);
-        let add_page_row = gtk::Button::new();
-        add_page_row.add_css_class("rail-add");
-        add_page_row.set_has_frame(false);
-        let filler = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        filler.set_vexpand(true);
-
-        let rail_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        rail_box.add_css_class("rail");
-        rail_box.append(&pages_title);
-        rail_box.append(&pages_list);
-        rail_box.append(&folders_title);
-        rail_box.append(&folders_list);
-        rail_box.append(&filler);
-        rail_box.append(&add_page_row);
-        let rail = gtk::ScrolledWindow::new();
-        rail.add_css_class("rail-scroll");
-        rail.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-        rail.set_size_request(RAIL_WIDTH, -1);
-        rail.set_child(Some(&rail_box));
-
-        let stack = gtk::Stack::new();
-        stack.set_transition_type(gtk::StackTransitionType::None);
-        // Non-homogeneous: the requested size is that of the shown page, not
-        // the maximum of all pages (which would all have to be measured).
-        stack.set_hhomogeneous(false);
-        stack.set_vhomogeneous(false);
-        stack.set_hexpand(true);
-        stack.set_vexpand(true);
-
-        let (empty, empty_title, empty_hint) = empty_state();
-        let main = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        main.set_hexpand(true);
-        main.append(&stack);
-        main.append(&empty);
-
-        let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        root.append(&rail);
-        root.append(&main);
-        window.set_child(Some(&root));
-
+    fn assemble(
+        ctx: Rc<AppCtx>,
+        cfg: Config,
+        window: gtk::ApplicationWindow,
+        search: gtk::SearchEntry,
+        rail: RailWidgets,
+        body: (gtk::Stack, gtk::Box, gtk::Label, gtk::Label),
+    ) -> Rc<Organizer> {
+        let applet = ctx.applet;
+        let (stack, empty, empty_title, empty_hint) = body;
         let hidden: BTreeSet<String> = cfg.hidden.iter().cloned().collect();
         let this = Rc::new(Organizer {
-            window: window.clone(),
+            window,
             ctx,
-            stack: stack.clone(),
+            stack,
             empty,
             empty_title,
             empty_hint,
-            rail: rail.clone(),
-            pages_list: pages_list.clone(),
-            folders_list: folders_list.clone(),
-            pages_title,
-            folders_title,
-            add_page_row: add_page_row.clone(),
-            search: search.clone(),
+            rail: rail.scroll,
+            pages_list: rail.pages_list,
+            folders_list: rail.folders_list,
+            pages_title: rail.pages_title,
+            folders_title: rail.folders_title,
+            add_page_row: rail.add_page_row,
+            search,
             applet,
             rebuilding: Cell::new(false),
             menu_origin: Cell::new(None),
@@ -305,33 +267,42 @@ impl Organizer {
             }),
         });
         WINDOWS.with(|w| w.borrow_mut().push(this.clone()));
+        this
+    }
 
+    fn connect_header(self: &Rc<Self>, header: &gtk::HeaderBar) {
+        let this = self;
         let settings_btn = round_button("emblem-system-symbolic", "Settings");
-        settings_btn.connect_clicked(with_weak(&this, |o, _: &gtk::Button| o.open_settings()));
+        settings_btn.connect_clicked(with_weak(this, |o, _: &gtk::Button| o.open_settings()));
         header.pack_end(&settings_btn);
 
         let add_page_btn = round_button("list-add-symbolic", "New page");
-        add_page_btn.connect_clicked(with_weak(&this, |o, _: &gtk::Button| o.add_page()));
+        add_page_btn.connect_clicked(with_weak(this, |o, _: &gtk::Button| o.add_page()));
         header.pack_end(&add_page_btn);
 
         let refresh = round_button("view-refresh-symbolic", "Rescan applications");
-        refresh.connect_clicked(with_weak(&this, |o, _: &gtk::Button| o.reload()));
+        refresh.connect_clicked(with_weak(this, |o, _: &gtk::Button| o.reload()));
         header.pack_end(&refresh);
 
         let add_app_btn =
             round_button("package-x-generic-symbolic", "Add an app (.deb, .flatpak…)");
-        add_app_btn.connect_clicked(with_weak(&this, |o, _: &gtk::Button| o.add_app()));
+        add_app_btn.connect_clicked(with_weak(this, |o, _: &gtk::Button| o.add_app()));
         header.pack_start(&add_app_btn);
+    }
 
-        search.connect_search_changed(with_weak(&this, |o, e: &gtk::SearchEntry| {
+    fn connect_search_and_rail(self: &Rc<Self>) {
+        let this = self;
+        let (search, window) = (&this.search, &this.window);
+        let (pages_list, folders_list) = (&this.pages_list, &this.folders_list);
+        search.connect_search_changed(with_weak(this, |o, e: &gtk::SearchEntry| {
             o.on_search(&e.text());
         }));
-        search.connect_activate(with_weak(&this, |o, _: &gtk::SearchEntry| {
+        search.connect_activate(with_weak(this, |o, _: &gtk::SearchEntry| {
             o.on_search_activate();
         }));
         let to_grid = gtk::EventControllerKey::new();
         to_grid.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         to_grid.connect_key_pressed(move |_, keyval, _, _| match weak.upgrade() {
             Some(o) if matches!(keyval, gdk::Key::Down | gdk::Key::KP_Down) => {
                 o.focus_first_tile();
@@ -340,36 +311,40 @@ impl Organizer {
             _ => glib::Propagation::Proceed,
         });
         search.add_controller(to_grid);
-        search.set_key_capture_widget(Some(&window));
+        search.set_key_capture_widget(Some(window));
 
-        add_page_row.connect_clicked(with_weak(&this, |o, _: &gtk::Button| o.add_page()));
-        let weak = Rc::downgrade(&this);
+        this.add_page_row
+            .connect_clicked(with_weak(this, |o, _: &gtk::Button| o.add_page()));
+        let weak = Rc::downgrade(this);
         pages_list.connect_row_selected(move |_, row| {
             let (Some(o), Some(row)) = (weak.upgrade(), row) else {
                 return;
             };
             o.on_page_selected(row.index());
         });
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         pages_list.connect_row_activated(move |_, _| {
             if let Some(o) = weak.upgrade() {
                 o.focus_first_tile();
             }
         });
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         folders_list.connect_row_activated(move |_, row| {
             if let Some(o) = weak.upgrade() {
                 o.scroll_to_folder(row.index());
             }
         });
-        this.apply_texts();
+    }
 
+    fn connect_window_controllers(self: &Rc<Self>, root: &gtk::Box) {
+        let this = self;
+        let window = &this.window;
         // Escape: clears the current search first, otherwise closes. In the
         // capture phase, because the search entry (focused on open) would otherwise
         // consume the key and the window would never close from the input.
         let key = gtk::EventControllerKey::new();
         key.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         key.connect_key_pressed(move |_, keyval, _, _| {
             if keyval != gdk::Key::Escape {
                 return glib::Propagation::Proceed;
@@ -397,7 +372,7 @@ impl Organizer {
         let press = gtk::GestureClick::new();
         press.set_button(0);
         press.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         press.connect_pressed(move |gesture, _, _, _| {
             let Some(o) = weak.upgrade() else { return };
             // Presses inside the popover itself bubble up here: ignored.
@@ -412,7 +387,7 @@ impl Organizer {
         window.add_controller(press);
         // A menu without grab does not close by itself when the window loses
         // focus.
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         window.connect_notify_local(Some("is-active"), move |w, _| {
             if !w.is_active() {
                 if let Some(o) = weak.upgrade() {
@@ -425,7 +400,7 @@ impl Organizer {
         // navigation and page scrolling).
         let nav = gtk::EventControllerKey::new();
         nav.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         nav.connect_key_pressed(move |_, keyval, _, state| {
             let plain = !state.intersects(
                 gdk::ModifierType::CONTROL_MASK
@@ -457,13 +432,13 @@ impl Organizer {
         // a drag).
         let motion = gtk::DropControllerMotion::new();
         motion.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         motion.connect_motion(move |_, x, y| {
             if let Some(o) = weak.upgrade() {
                 o.on_drag_motion(x, y);
             }
         });
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         motion.connect_leave(move |_| {
             if let Some(o) = weak.upgrade() {
                 o.st.borrow_mut().pointer = None;
@@ -471,8 +446,8 @@ impl Organizer {
         });
         window.add_controller(motion);
 
-        if applet {
-            let weak = Rc::downgrade(&this);
+        if this.applet {
+            let weak = Rc::downgrade(this);
             window.connect_notify_local(Some("is-active"), move |w, _| {
                 if w.is_active() {
                     return;
@@ -487,11 +462,15 @@ impl Organizer {
                 });
             });
         }
+    }
 
+    fn connect_lifecycle(self: &Rc<Self>) {
+        let this = self;
+        let window = &this.window;
         // Keyboard nav: on open, empty search + focus on it. No
         // rescan here: the grid was just built by `reload()` below
         // (a fresh window on every open, even in resident mode).
-        window.connect_map(with_weak(&this, |o, _: &gtk::ApplicationWindow| {
+        window.connect_map(with_weak(this, |o, _: &gtk::ApplicationWindow| {
             o.search.set_text("");
             o.search.grab_focus();
         }));
@@ -501,7 +480,7 @@ impl Organizer {
         // freed: the connection must be undone on
         // destruction, otherwise it accumulates on every open.
         let monitor = gio::AppInfoMonitor::get();
-        let weak = Rc::downgrade(&this);
+        let weak = Rc::downgrade(this);
         let handler = monitor.connect_changed(move |_| {
             if let Some(o) = weak.upgrade() {
                 o.on_apps_changed();
@@ -513,11 +492,107 @@ impl Organizer {
         // window destroyed by another path (closed by the compositor)
         // must also leave the registry.
         window.connect_destroy(release);
-
-        crate::menu::bench::install(&window, this.ctx.start, true);
-        this.reload();
-        this
     }
+}
+
+struct RailWidgets {
+    scroll: gtk::ScrolledWindow,
+    pages_title: gtk::Label,
+    folders_title: gtk::Label,
+    pages_list: gtk::ListBox,
+    folders_list: gtk::ListBox,
+    add_page_row: gtk::Button,
+}
+
+fn build_window(
+    app: &gtk::Application,
+    cfg: &Config,
+    applet: bool,
+) -> (gtk::ApplicationWindow, gtk::HeaderBar, gtk::SearchEntry) {
+    let window = gtk::ApplicationWindow::builder()
+        .application(app)
+        .title("Application Organizer".to_string())
+        .build();
+    window.set_default_size(cfg.window_width, cfg.window_height);
+    window.add_css_class("organizer-window");
+    #[cfg(feature = "layer-shell")]
+    if applet {
+        crate::ui::layer_shell::init(&window);
+    }
+
+    let header = gtk::HeaderBar::new();
+    if applet {
+        header.set_show_title_buttons(false);
+    }
+    window.set_titlebar(Some(&header));
+
+    let search = gtk::SearchEntry::new();
+    search.set_placeholder_text(Some("Search…"));
+    search.set_hexpand(true);
+    search.add_css_class("search-pill");
+    header.set_title_widget(Some(&search));
+    (window, header, search)
+}
+
+fn build_rail() -> RailWidgets {
+    let pages_title = rail_title();
+    let folders_title = rail_title();
+    folders_title.set_margin_top(14);
+    let pages_list = rail_list(gtk::SelectionMode::Browse);
+    let folders_list = rail_list(gtk::SelectionMode::None);
+    let add_page_row = gtk::Button::new();
+    add_page_row.add_css_class("rail-add");
+    add_page_row.set_has_frame(false);
+    let filler = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    filler.set_vexpand(true);
+
+    let rail_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    rail_box.add_css_class("rail");
+    rail_box.append(&pages_title);
+    rail_box.append(&pages_list);
+    rail_box.append(&folders_title);
+    rail_box.append(&folders_list);
+    rail_box.append(&filler);
+    rail_box.append(&add_page_row);
+    let rail = gtk::ScrolledWindow::new();
+    rail.add_css_class("rail-scroll");
+    rail.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    rail.set_size_request(RAIL_WIDTH, -1);
+    rail.set_child(Some(&rail_box));
+    RailWidgets {
+        scroll: rail,
+        pages_title,
+        folders_title,
+        pages_list,
+        folders_list,
+        add_page_row,
+    }
+}
+
+fn build_body(
+    window: &gtk::ApplicationWindow,
+    rail: &gtk::ScrolledWindow,
+) -> (gtk::Stack, gtk::Box, gtk::Label, gtk::Label, gtk::Box) {
+    let stack = gtk::Stack::new();
+    stack.set_transition_type(gtk::StackTransitionType::None);
+    // Non-homogeneous: the requested size is that of the shown page, not
+    // the maximum of all pages (which would all have to be measured).
+    stack.set_hhomogeneous(false);
+    stack.set_vhomogeneous(false);
+    stack.set_hexpand(true);
+    stack.set_vexpand(true);
+
+    let (empty, empty_title, empty_hint) = empty_state();
+    let main = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    main.set_hexpand(true);
+    main.append(&stack);
+    main.append(&empty);
+
+    let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    root.append(rail);
+    root.append(&main);
+    window.set_child(Some(&root));
+    (stack, empty, empty_title, empty_hint, root)
 }
 
 fn empty_state() -> (gtk::Box, gtk::Label, gtk::Label) {
