@@ -1,7 +1,7 @@
 # cosmic-pop-manager
 
-`pop-manager` installs, updates, removes and switches the tools of the
-collection between their two generations (v1 Python, v2 Rust). Three parts:
+`pop-manager` installs, updates, removes and lists the tools of the
+collection. Three parts:
 
 - the `pop_manager` library (all the work, no GTK);
 - `cosmic-pop-manager`, the command line (no GTK, neither linked nor compiled with it);
@@ -12,19 +12,16 @@ collection between their two generations (v1 Python, v2 Rust). Three parts:
 ```text
 cosmic-pop-manager list                    all tools and their state
 cosmic-pop-manager status [tool]           details (units, versions, feasibility)
-cosmic-pop-manager install <tool>          v2 if installable here, otherwise v1
+cosmic-pop-manager install <tool>          install (or reinstall)
 cosmic-pop-manager update [tool]           reinstall what is installed and outdated
 cosmic-pop-manager remove <tool>           remove (~/.config settings kept)
-cosmic-pop-manager switch <tool> v1|v2     switch (installs the missing generation)
 ```
 
-Options: `--v1` / `--v2` (target generation), `--all` (remove: both),
-`--force` (update: even if up to date), `-n` / `--dry-run` (describe without
+Options: `--force` (update: even if up to date), `-n` / `--dry-run` (describe without
 running anything), `--json` (output for scripts and UI), `--repo <folder>`.
 Exit codes: 0 success, 1 failure, 2 usage.
 
-`<tool>` is a manifest key (`tablet-mode`) or a port key (`tablet-mode-rs`,
-which forces v2). Any other text is refused: the typed name only selects a
+`<tool>` is a manifest key (`tablet-mode`) or a port key (`tablet-mode-rs`). Any other text is refused: the typed name only selects a
 manifest entry, it is never interpolated.
 
 ## Graphical interface
@@ -36,12 +33,10 @@ of its own**: a list action is a command-line command
 worker thread, with live output (`job::run_with`); state comes from `job::scan`
 (`Probe`). The interface never blocks, polls nothing and leaves no timer.
 
-- One card per manifest category; one row per tool: badges (installed, active
-  generation, update), installed -> available versions of both generations,
-  main button (install the recommended generation, update) and a "..." menu
-  (install / reinstall / switch to v1 or v2 / remove one generation or both).
-- Confirmation before removing or switching generation; install and update
-  ask for none. Each action opens a non-modal progress window; system
+- One card per manifest category; one row per tool: badges (installed, update),
+  installed -> available versions, main button (install, update) and a "..."
+  menu (install / reinstall / remove).
+- Confirmation before removing; install and update ask for none. Each action opens a non-modal progress window; system
   operations run one after another ("Waiting...").
 - "Update all" only reinstalls what is outdated. Updating Pop Manager itself
   offers to restart.
@@ -56,15 +51,15 @@ worker thread, with live output (`job::run_with`); state comes from `job::scan`
 
 ## Where the information comes from
 
-- **Manifest** `apps/manifest.json` (schema 2): the `rust` block of each tool
+- **Manifest** `manifest.json` (schema 2): the `rust` block of each tool
   gives port key, crate, binary, the installer's `*_BIN` variable, `...-rs`
-  folder, `.desktop` prefix `....rs`, units and conflicting v1 units. A test
+  folder, `.desktop` prefix `....rs`, units. A test
   cross-checks every field against `crates/*/dist/install.sh`, `Cargo.toml` and
   `dist/`. Without a repository, the copy embedded in the binary serves the
   catalog and removal; installation requires the sources.
 - **Repository**: `--repo`, `POP_MANAGER_REPO`, the binary's tree, then
   `~/.local/share/pop-manager/repo`.
-- **Installed version**: `VERSION` file of the v2 install folder, compared with
+- **Installed version**: `VERSION` file of the install folder, compared with
   the crate's `Cargo.toml` `version`.
 
 ## Installing means running `dist/install.sh`
@@ -78,21 +73,11 @@ No binary and no cargo: refusal with the steps to follow.
 
 ## GitHub releases
 
-Without a local binary, v2 is installed from the repository's **latest
+Without a local binary, the tool is installed from the repository's **latest
 release** (private: through authenticated `gh`). Every file is verified against
 its SHA-256 sum (`SHA256SUMS`) before being installed (`src/release.rs`).
 `scripts/make-release.sh` builds the release. `--offline` cuts GitHub access,
 `--check` adds it to `list`/`status`.
-
-## v1 / v2 coexistence
-
-v1 is **never deleted** by an install or a switch to v2: its systemd units are
-disabled and stopped, its files stay. Only one daemon at a time: installing or
-enabling a generation stops the other's units if they run. `switch <tool> v1`
-re-enables v1 (and installs it if missing). Tools without a service
-(maintenance, sync...) keep both launchers side by side. `remove` without
-qualifier refuses when both generations are installed (`--v1`, `--v2` or
-`--all`).
 
 ## Security and tests
 
