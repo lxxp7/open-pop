@@ -393,7 +393,7 @@ fn apps_node() -> Node {
     .with("", "Your whole application grid")
 }
 
-fn quick_node(env: &dyn Env, user_dirs: &[(String, PathBuf)]) -> Option<Node> {
+fn quick_launchers(env: &dyn Env) -> Vec<Node> {
     let mut quick = Vec::new();
     if env.has_bin("cosmic-files") {
         quick.push(
@@ -442,7 +442,10 @@ fn quick_node(env: &dyn Env, user_dirs: &[(String, PathBuf)]) -> Option<Node> {
             .with("", "Application store"),
         );
     }
-    quick.extend(folders_node(env, user_dirs));
+    quick
+}
+
+fn frequent_node(env: &dyn Env) -> Option<Node> {
     let frequent: Vec<Node> = env
         .frequent_apps(5)
         .into_iter()
@@ -455,17 +458,21 @@ fn quick_node(env: &dyn Env, user_dirs: &[(String, PathBuf)]) -> Option<Node> {
             )
         })
         .collect();
-    if !frequent.is_empty() {
-        quick.push(
-            Node::submenu(
-                "q-frequent",
-                "Frequent applications",
-                "recent favorites used",
-                frequent,
-            )
-            .with("", "Most used"),
-        );
+    if frequent.is_empty() {
+        return None;
     }
+    Some(
+        Node::submenu(
+            "q-frequent",
+            "Frequent applications",
+            "recent favorites used",
+            frequent,
+        )
+        .with("", "Most used"),
+    )
+}
+
+fn pop_tools_node(env: &dyn Env) -> Option<Node> {
     let tools: Vec<Node> = POP_TOOLS
         .iter()
         .filter_map(|(id, label, kw, desktops)| {
@@ -473,12 +480,20 @@ fn quick_node(env: &dyn Env, user_dirs: &[(String, PathBuf)]) -> Option<Node> {
                 .map(|d| Node::action(id, label, kw, Action::LaunchDesktop(d)))
         })
         .collect();
-    if !tools.is_empty() {
-        quick.push(
-            Node::submenu("tools", "Pop tools", "pop outils utilitaires", tools)
-                .with("", "Maintenance, sync, widgets…"),
-        );
+    if tools.is_empty() {
+        return None;
     }
+    Some(
+        Node::submenu("tools", "Pop tools", "pop outils utilitaires", tools)
+            .with("", "Maintenance, sync, widgets…"),
+    )
+}
+
+fn quick_node(env: &dyn Env, user_dirs: &[(String, PathBuf)]) -> Option<Node> {
+    let mut quick = quick_launchers(env);
+    quick.extend(folders_node(env, user_dirs));
+    quick.extend(frequent_node(env));
+    quick.extend(pop_tools_node(env));
     if quick.is_empty() {
         return None;
     }
