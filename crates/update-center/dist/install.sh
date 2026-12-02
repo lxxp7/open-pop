@@ -67,7 +67,6 @@ disable_python_timer() {
      || systemctl --user is-active --quiet "$PY_TIMER" 2>/dev/null; then
     systemctl --user disable --now "$PY_TIMER" 2>/dev/null || true
     say "Python checker disabled in favour of the Rust version."
-    echo "   (its files stay in place; reinstall v1 to go back)"
   fi
 }
 
